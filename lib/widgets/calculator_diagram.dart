@@ -6,28 +6,37 @@ class CalculatorDiagram extends StatelessWidget {
     super.key,
     required this.type,
     required this.data,
+    required this.accentColor,
   });
 
   final String type;
   final Map<String, double> data;
+  final Color accentColor;
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Card(
       clipBehavior: Clip.antiAlias,
-      child: Padding(
+      child: Container(
+        decoration: BoxDecoration(
+          color: isDark
+              ? const Color(0xFF0E1A22)
+              : const Color(0xFFF9F8F4),
+        ),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         child: SizedBox(
-          height: 112,
+          height: 122,
           width: double.infinity,
           child: CustomPaint(
-            painter: _SchematicPainter(
+            painter: _BlueprintSchematicPainter(
               type: type,
               data: data,
-              primary: cs.primary,
+              accent: accentColor,
               onSurface: cs.onSurface,
-              outline: cs.outlineVariant,
+              gridColor: cs.outlineVariant.withValues(alpha: isDark ? 0.32 : 0.55),
+              guideColor: cs.onSurfaceVariant.withValues(alpha: 0.45),
             ),
           ),
         ),
@@ -36,27 +45,40 @@ class CalculatorDiagram extends StatelessWidget {
   }
 }
 
-class _SchematicPainter extends CustomPainter {
-  _SchematicPainter({
+class _BlueprintSchematicPainter extends CustomPainter {
+  _BlueprintSchematicPainter({
     required this.type,
     required this.data,
-    required this.primary,
+    required this.accent,
     required this.onSurface,
-    required this.outline,
+    required this.gridColor,
+    required this.guideColor,
   });
 
   final String type;
   final Map<String, double> data;
-  final Color primary;
+  final Color accent;
   final Color onSurface;
-  final Color outline;
+  final Color gridColor;
+  final Color guideColor;
 
   @override
   void paint(Canvas canvas, Size size) {
-    // Design on a virtual 280x112 canvas and scale to fit any device width safely.
-    const double virtualW = 280.0;
-    const double virtualH = 112.0;
-    final scale = math.min(size.width / virtualW, size.height / virtualH).clamp(0.5, 1.4);
+    // Subtle engineering drafting grid
+    final gridPaint = Paint()
+      ..color = gridColor
+      ..strokeWidth = 0.7;
+    const step = 16.0;
+    for (double x = 0; x <= size.width; x += step) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), gridPaint);
+    }
+    for (double y = 0; y <= size.height; y += step) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
+    }
+
+    const double virtualW = 290.0;
+    const double virtualH = 122.0;
+    final scale = math.min(size.width / virtualW, size.height / virtualH).clamp(0.55, 1.35);
     final dx = (size.width - virtualW * scale) / 2;
     final dy = (size.height - virtualH * scale) / 2;
 
@@ -65,100 +87,113 @@ class _SchematicPainter extends CustomPainter {
     canvas.scale(scale, scale);
 
     final stroke = Paint()
-      ..color = primary
+      ..color = accent
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.2
       ..strokeJoin = StrokeJoin.round
       ..strokeCap = StrokeCap.round;
 
     final fill = Paint()
-      ..color = primary.withValues(alpha: 0.12)
+      ..color = accent.withValues(alpha: 0.14)
+      ..style = PaintingStyle.fill;
+
+    final fillDark = Paint()
+      ..color = accent.withValues(alpha: 0.24)
       ..style = PaintingStyle.fill;
 
     final guide = Paint()
-      ..color = outline
+      ..color = guideColor
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2;
+      ..strokeWidth = 1.1;
 
     const virtualSize = Size(virtualW, virtualH);
     switch (type) {
       case 'slab':
-        _drawSlab(canvas, virtualSize, stroke, fill, guide);
+        _drawSlab(canvas, virtualSize, stroke, fill, fillDark);
         break;
       case 'column':
-        _drawColumn(canvas, virtualSize, stroke, fill);
+        _drawColumn(canvas, virtualSize, stroke, fill, fillDark);
         break;
       case 'wall':
         _drawWall(canvas, virtualSize, stroke, fill, guide);
         break;
       case 'stairs':
-        _drawStairs(canvas, virtualSize, stroke, guide);
+        _drawStairs(canvas, virtualSize, stroke, fill, guide);
         break;
       case 'roof':
         _drawRoof(canvas, virtualSize, stroke, fill, guide);
+        break;
+      case 'beam':
+        _drawBeam(canvas, virtualSize, stroke, fill, guide);
+        break;
+      case 'trench':
+        _drawTrench(canvas, virtualSize, stroke, fill, guide);
+        break;
+      case 'tank':
+        _drawTank(canvas, virtualSize, stroke, fill, fillDark);
         break;
     }
 
     canvas.restore();
   }
 
-  void _drawSlab(Canvas canvas, Size size, Paint stroke, Paint fill, Paint guide) {
+  void _drawSlab(Canvas canvas, Size size, Paint stroke, Paint fill, Paint fillDark) {
     final cx = size.width / 2;
     final top = Path()
-      ..moveTo(cx - 70, 42)
-      ..lineTo(cx - 22, 16)
-      ..lineTo(cx + 80, 16)
-      ..lineTo(cx + 32, 42)
+      ..moveTo(cx - 72, 46)
+      ..lineTo(cx - 22, 18)
+      ..lineTo(cx + 84, 18)
+      ..lineTo(cx + 34, 46)
       ..close();
     final front = Path()
-      ..moveTo(cx - 70, 42)
-      ..lineTo(cx + 32, 42)
-      ..lineTo(cx + 32, 68)
-      ..lineTo(cx - 70, 68)
+      ..moveTo(cx - 72, 46)
+      ..lineTo(cx + 34, 46)
+      ..lineTo(cx + 34, 74)
+      ..lineTo(cx - 72, 74)
       ..close();
     final side = Path()
-      ..moveTo(cx + 32, 42)
-      ..lineTo(cx + 80, 16)
-      ..lineTo(cx + 80, 42)
-      ..lineTo(cx + 32, 68)
+      ..moveTo(cx + 34, 46)
+      ..lineTo(cx + 84, 18)
+      ..lineTo(cx + 84, 46)
+      ..lineTo(cx + 34, 74)
       ..close();
 
     canvas.drawPath(top, fill);
-    canvas.drawPath(front, fill);
+    canvas.drawPath(front, fillDark);
     canvas.drawPath(side, fill);
     canvas.drawPath(top, stroke);
     canvas.drawPath(front, stroke);
     canvas.drawPath(side, stroke);
 
-    _drawText(canvas, 'L = ${(data['l'] ?? 0).toStringAsFixed(1)}', Offset(cx - 38, 76));
-    _drawText(canvas, 'W = ${(data['w'] ?? 0).toStringAsFixed(1)}', Offset(cx + 50, 58));
-    _drawText(canvas, 'T = ${(data['t'] ?? 0).toStringAsFixed(1)}', Offset(cx - 128, 48));
+    _drawBadge(canvas, 'L ${(data['l'] ?? 0).toStringAsFixed(1)}', Offset(cx - 42, 84));
+    _drawBadge(canvas, 'W ${(data['w'] ?? 0).toStringAsFixed(1)}', Offset(cx + 50, 62));
+    _drawBadge(canvas, 'T ${(data['t'] ?? 0).toStringAsFixed(1)}', Offset(cx - 130, 50));
   }
 
-  void _drawColumn(Canvas canvas, Size size, Paint stroke, Paint fill) {
+  void _drawColumn(Canvas canvas, Size size, Paint stroke, Paint fill, Paint fillDark) {
     final cx = size.width / 2;
     final isRound = (data['isRound'] ?? 1) > 0.5;
     if (isRound) {
-      final topRect = Rect.fromCenter(center: Offset(cx, 22), width: 64, height: 18);
-      final botRect = Rect.fromCenter(center: Offset(cx, 84), width: 64, height: 18);
-      final body = Rect.fromLTRB(cx - 32, 22, cx + 32, 84);
+      final topRect = Rect.fromCenter(center: Offset(cx, 24), width: 66, height: 18);
+      final botRect = Rect.fromCenter(center: Offset(cx, 88), width: 66, height: 18);
+      final body = Rect.fromLTRB(cx - 33, 24, cx + 33, 88);
       canvas.drawRect(body, fill);
-      canvas.drawOval(topRect, fill);
+      canvas.drawOval(topRect, fillDark);
       canvas.drawOval(topRect, stroke);
-      canvas.drawLine(Offset(cx - 32, 22), Offset(cx - 32, 84), stroke);
-      canvas.drawLine(Offset(cx + 32, 22), Offset(cx + 32, 84), stroke);
+      canvas.drawLine(Offset(cx - 33, 24), Offset(cx - 33, 88), stroke);
+      canvas.drawLine(Offset(cx + 33, 24), Offset(cx + 33, 88), stroke);
       canvas.drawArc(botRect, 0, math.pi, false, stroke);
     } else {
-      final rect = Rect.fromCenter(center: Offset(cx, 54), width: 58, height: 70);
+      final rect = Rect.fromCenter(center: Offset(cx, 56), width: 60, height: 74);
       canvas.drawRect(rect, fill);
       canvas.drawRect(rect, stroke);
     }
-    _drawText(canvas, 'H = ${(data['h'] ?? 0).toStringAsFixed(1)}', Offset(cx + 46, 48));
-    _drawText(canvas, 'D = ${(data['d'] ?? 0).toStringAsFixed(0)}', Offset(cx - 20, 94));
+    _drawBadge(canvas, 'H ${(data['h'] ?? 0).toStringAsFixed(1)}', Offset(cx + 46, 48));
+    _drawBadge(canvas, 'D ${(data['d'] ?? 0).toStringAsFixed(0)}', Offset(cx - 22, 100));
   }
 
   void _drawWall(Canvas canvas, Size size, Paint stroke, Paint fill, Paint guide) {
-    final rect = Rect.fromCenter(center: Offset(size.width / 2 - 12, 48), width: 164, height: 64);
+    final rect = Rect.fromCenter(center: Offset(size.width / 2 - 14, 52), width: 170, height: 66);
     canvas.drawRect(rect, fill);
     for (int r = 1; r < 4; r++) {
       final y = rect.top + (rect.height / 4) * r;
@@ -173,22 +208,21 @@ class _SchematicPainter extends CustomPainter {
       }
     }
     canvas.drawRect(rect, stroke);
-    _drawText(canvas, 'L = ${(data['l'] ?? 0).toStringAsFixed(1)}', Offset(rect.center.dx - 22, 88));
-    _drawText(canvas, 'H = ${(data['h'] ?? 0).toStringAsFixed(1)}', Offset(rect.right + 8, 42));
+    _drawBadge(canvas, 'L ${(data['l'] ?? 0).toStringAsFixed(1)}', Offset(rect.center.dx - 22, 94));
+    _drawBadge(canvas, 'H ${(data['h'] ?? 0).toStringAsFixed(1)}', Offset(rect.right + 10, 44));
   }
 
-  void _drawStairs(Canvas canvas, Size size, Paint stroke, Paint guide) {
+  void _drawStairs(Canvas canvas, Size size, Paint stroke, Paint fill, Paint guide) {
     final steps = (data['risers'] ?? 10).clamp(4, 12).round();
-    final x0 = size.width / 2 - 90;
-    const y0 = 86.0;
-    const totalW = 180.0;
-    const totalH = 68.0;
+    final x0 = size.width / 2 - 92;
+    const y0 = 92.0;
+    const totalW = 184.0;
+    const totalH = 72.0;
     final dx = totalW / steps;
     final dy = totalH / steps;
 
     canvas.drawLine(Offset(x0, y0), Offset(x0 + totalW, y0), guide);
     canvas.drawLine(Offset(x0 + totalW, y0), Offset(x0 + totalW, y0 - totalH), guide);
-    canvas.drawLine(Offset(x0, y0), Offset(x0 + totalW, y0 - totalH), guide);
 
     final path = Path()..moveTo(x0, y0);
     for (int i = 0; i < steps; i++) {
@@ -197,43 +231,106 @@ class _SchematicPainter extends CustomPainter {
       path.lineTo(cx, cy - dy);
       path.lineTo(cx + dx, cy - dy);
     }
+    final filled = Path.from(path)
+      ..lineTo(x0 + totalW, y0)
+      ..close();
+    canvas.drawPath(filled, fill);
     canvas.drawPath(path, stroke);
-    _drawText(canvas, '${(data['risers'] ?? 0).round()} steps • ${(data['angle'] ?? 0).toStringAsFixed(1)}°', Offset(size.width / 2 - 52, 92));
+
+    _drawBadge(
+      canvas,
+      '${(data['risers'] ?? 0).round()} steps • ${(data['angle'] ?? 0).toStringAsFixed(1)}°',
+      Offset(size.width / 2 - 58, 98),
+    );
   }
 
   void _drawRoof(Canvas canvas, Size size, Paint stroke, Paint fill, Paint guide) {
     final cx = size.width / 2;
-    const baseY = 78.0;
+    const baseY = 84.0;
     final pitch = (data['pitch'] ?? 6).clamp(1, 16);
-    final peakH = (pitch / 12.0 * 52.0).clamp(16.0, 58.0);
+    final peakH = (pitch / 12.0 * 54.0).clamp(18.0, 62.0);
     final peakY = baseY - peakH;
 
     final tri = Path()
-      ..moveTo(cx - 88, baseY)
+      ..moveTo(cx - 90, baseY)
       ..lineTo(cx, peakY)
-      ..lineTo(cx + 88, baseY)
+      ..lineTo(cx + 90, baseY)
       ..close();
     canvas.drawPath(tri, fill);
-    canvas.drawLine(Offset(cx - 88, baseY), Offset(cx + 88, baseY), guide);
+    canvas.drawLine(Offset(cx - 90, baseY), Offset(cx + 90, baseY), guide);
     canvas.drawLine(Offset(cx, baseY), Offset(cx, peakY), guide);
 
     final roofLine = Path()
-      ..moveTo(cx - 100, baseY + 6)
+      ..moveTo(cx - 104, baseY + 6)
       ..lineTo(cx, peakY)
-      ..lineTo(cx + 100, baseY + 6);
+      ..lineTo(cx + 104, baseY + 6);
     canvas.drawPath(roofLine, stroke);
 
-    _drawText(canvas, 'Pitch ${pitch.toStringAsFixed(1)}/12 (${(data['angle'] ?? 0).toStringAsFixed(1)}°)', Offset(cx - 58, 86));
+    _drawBadge(
+      canvas,
+      'Pitch ${pitch.toStringAsFixed(1)}/12 (${(data['angle'] ?? 0).toStringAsFixed(1)}°)',
+      Offset(cx - 64, 94),
+    );
   }
 
-  void _drawText(Canvas canvas, String text, Offset offset) {
+  void _drawBeam(Canvas canvas, Size size, Paint stroke, Paint fill, Paint guide) {
+    final cx = size.width / 2;
+    final beam = Rect.fromCenter(center: Offset(cx - 28, 54), width: 150, height: 34);
+    canvas.drawRect(beam, fill);
+    canvas.drawRect(beam, stroke);
+    // Cross-section box on right showing 4 rebar dots
+    final sec = Rect.fromCenter(center: Offset(cx + 88, 54), width: 42, height: 56);
+    canvas.drawRect(sec, fill);
+    canvas.drawRect(sec, stroke);
+    final dot = Paint()..color = accent;
+    for (final dx in [-11.0, 11.0]) {
+      for (final dy in [-18.0, 18.0]) {
+        canvas.drawCircle(sec.center.translate(dx, dy), 3.2, dot);
+      }
+    }
+    _drawBadge(canvas, 'Span ${(data['span'] ?? 0).toStringAsFixed(1)}', Offset(beam.center.dx - 28, 82));
+    _drawBadge(canvas, 'Section', Offset(sec.left - 2, 90));
+  }
+
+  void _drawTrench(Canvas canvas, Size size, Paint stroke, Paint fill, Paint guide) {
+    final cx = size.width / 2;
+    final trap = Path()
+      ..moveTo(cx - 76, 26)
+      ..lineTo(cx + 76, 26)
+      ..lineTo(cx + 42, 86)
+      ..lineTo(cx - 42, 86)
+      ..close();
+    canvas.drawPath(trap, fill);
+    canvas.drawPath(trap, stroke);
+    // Pipe cross-section at bottom
+    canvas.drawCircle(Offset(cx, 72), 10, stroke);
+    _drawBadge(canvas, 'Top ${(data['top'] ?? 0).toStringAsFixed(1)}', Offset(cx - 24, 6));
+    _drawBadge(canvas, 'Base ${(data['base'] ?? 0).toStringAsFixed(1)}', Offset(cx - 26, 94));
+  }
+
+  void _drawTank(Canvas canvas, Size size, Paint stroke, Paint fill, Paint fillDark) {
+    final cx = size.width / 2;
+    final topOval = Rect.fromCenter(center: Offset(cx, 26), width: 92, height: 20);
+    final botOval = Rect.fromCenter(center: Offset(cx, 84), width: 92, height: 20);
+    canvas.drawRect(Rect.fromLTRB(cx - 46, 26, cx + 46, 84), fill);
+    canvas.drawOval(topOval, fillDark);
+    canvas.drawOval(topOval, stroke);
+    canvas.drawLine(Offset(cx - 46, 26), Offset(cx - 46, 84), stroke);
+    canvas.drawLine(Offset(cx + 46, 26), Offset(cx + 46, 84), stroke);
+    canvas.drawArc(botOval, 0, math.pi, false, stroke);
+    _drawBadge(canvas, 'A ${(data['a'] ?? 0).toStringAsFixed(1)}', Offset(cx - 18, 98));
+    _drawBadge(canvas, 'B ${(data['b'] ?? 0).toStringAsFixed(1)}', Offset(cx + 56, 48));
+  }
+
+  void _drawBadge(Canvas canvas, String text, Offset offset) {
     final tp = TextPainter(
       text: TextSpan(
         text: text,
         style: TextStyle(
-          color: onSurface.withValues(alpha: 0.78),
+          color: onSurface.withValues(alpha: 0.85),
           fontSize: 11,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.1,
         ),
       ),
       textDirection: TextDirection.ltr,
@@ -242,6 +339,8 @@ class _SchematicPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _SchematicPainter oldDelegate) =>
-      oldDelegate.type != type || oldDelegate.data != data || oldDelegate.primary != primary;
+  bool shouldRepaint(covariant _BlueprintSchematicPainter oldDelegate) =>
+      oldDelegate.type != type ||
+      oldDelegate.data != data ||
+      oldDelegate.accent != accent;
 }

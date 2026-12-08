@@ -2,14 +2,14 @@ import 'package:flutter/material.dart';
 import 'unit_system.dart';
 
 enum CalculatorCategory {
-  concrete('Concrete & Mix', Icons.foundation, Color(0xFFD97706)),
-  masonry('Masonry & Bricks', Icons.grid_view_rounded, Color(0xFFDC2626)),
-  finishing('Plaster, Paint & Tiles', Icons.format_paint_rounded, Color(0xFF0891B2)),
-  steel('Steel & Rebar', Icons.architecture_rounded, Color(0xFF475569)),
-  rcc('RCC & Structure', Icons.home_work_rounded, Color(0xFF2563EB)),
-  earthwork('Earthwork & Trench', Icons.terrain_rounded, Color(0xFF65A30D)),
-  geometry('Area & Volume', Icons.square_foot_rounded, Color(0xFF7C3AED)),
-  cost('Cost & Loan EMI', Icons.calculate_rounded, Color(0xFF059669));
+  concrete('Concrete & Mix', Icons.foundation_rounded, Color(0xFFC85A2B)),
+  masonry('Masonry & Walls', Icons.grid_view_rounded, Color(0xFFB53D3D)),
+  finishing('Finishing & Paint', Icons.format_paint_rounded, Color(0xFF1C7C8C)),
+  steel('Steel & Rebar', Icons.architecture_rounded, Color(0xFF3E5869)),
+  rcc('Structure & Roof', Icons.home_work_rounded, Color(0xFF2B5B84)),
+  earthwork('Earthwork & Site', Icons.terrain_rounded, Color(0xFF5A7D2C)),
+  geometry('Area & Tanks', Icons.square_foot_rounded, Color(0xFF6B4E9B)),
+  cost('Budget & Finance', Icons.account_balance_wallet_rounded, Color(0xFF2D7A5E));
 
   const CalculatorCategory(this.label, this.icon, this.accentColor);
   final String label;

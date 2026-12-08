@@ -229,7 +229,9 @@ class ConstructionCalculators {
         return CalculationOutput(
           primaryTitle: 'Steps & Actual Riser',
           primaryValue: '$risers Risers • ${system == UnitSystem.metric ? "${(actualRiserM * 1000).toStringAsFixed(1)} mm" : "${actualRiserIn.toStringAsFixed(2)}\""}',
-          primarySubtitle: ircOk ? 'IRC Code Compliant (R ≤ 7.75", T ≥ 10")' : 'Check IRC Code Limits (R max 7.75", T min 10")',
+          primarySubtitle: ircOk
+              ? 'Within typical residential comfort range'
+              : 'Outside typical step comfort range — verify local code',
           diagramType: 'stairs',
           diagramData: {'risers': risers.toDouble(), 'angle': angleDeg},
           metrics: [
@@ -731,6 +733,8 @@ class ConstructionCalculators {
           primaryTitle: 'Beam Concrete & Total Steel',
           primaryValue: '${UnitHelper.formatVolume(volM3, system)} • ${UnitHelper.formatWeight(totalSteel, system)}',
           primarySubtitle: '$barCount × ${barDia.round()}mm bars + $stirCount stirrups (8mm)',
+          diagramType: 'beam',
+          diagramData: {'span': _num(inputs, 'span')},
           metrics: [
             ResultMetric(label: 'Main Bars Weight', value: UnitHelper.formatWeight(mainKg, system)),
             ResultMetric(label: 'Stirrups Weight', value: UnitHelper.formatWeight(stirKg, system), subtitle: '$stirCount pcs'),
@@ -954,6 +958,8 @@ class ConstructionCalculators {
           primaryTitle: 'Total Trench Volume',
           primaryValue: UnitHelper.formatVolume(trenchVol, system),
           primarySubtitle: 'Cross-section: ${(((bw + tw) / 2) * d).toStringAsFixed(2)} m²',
+          diagramType: 'trench',
+          diagramData: {'top': _num(inputs, 'topW'), 'base': _num(inputs, 'bottomW')},
           metrics: [
             ResultMetric(label: 'Pipe Bedding Sand', value: UnitHelper.formatVolume(math.max(0, beddingVol), system)),
             ResultMetric(label: 'Backfill Required', value: UnitHelper.formatVolume(backfillVol, system)),
@@ -1077,6 +1083,8 @@ class ConstructionCalculators {
               ? '${UnitHelper.formatNumber(liters, decimals: 0)} Liters'
               : '${UnitHelper.formatNumber(gallons, decimals: 0)} US Gal',
           primarySubtitle: 'Volume: ${UnitHelper.formatVolume(volM3, system)}',
+          diagramType: 'tank',
+          diagramData: {'a': _num(inputs, 'a'), 'b': _num(inputs, 'b')},
           metrics: [
             ResultMetric(label: 'Cubic Meters', value: '${volM3.toStringAsFixed(2)} m³'),
             ResultMetric(label: 'Cubic Feet', value: '${ft3.toStringAsFixed(1)} ft³'),

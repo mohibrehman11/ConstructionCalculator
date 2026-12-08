@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/calculator_models.dart';
 import '../models/unit_system.dart';
+import '../theme/app_theme.dart';
+import '../widgets/brand_widgets.dart';
 import '../widgets/calculator_diagram.dart';
 
 class CalculatorDetailScreen extends StatefulWidget {
@@ -90,7 +92,8 @@ class _CalculatorDetailScreenState extends State<CalculatorDetailScreen> {
     );
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('Calculation saved to history'),
+        content: Text('Saved to Workspace history'),
+        behavior: SnackBarBehavior.floating,
         duration: Duration(seconds: 2),
       ),
     );
@@ -110,7 +113,8 @@ class _CalculatorDetailScreenState extends State<CalculatorDetailScreen> {
     Clipboard.setData(ClipboardData(text: buf.toString()));
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('Result summary copied to clipboard'),
+        content: Text('Estimate summary copied to clipboard'),
+        behavior: SnackBarBehavior.floating,
         duration: Duration(seconds: 2),
       ),
     );
@@ -128,13 +132,31 @@ class _CalculatorDetailScreenState extends State<CalculatorDetailScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
+    final accent = widget.spec.category.accentColor;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.spec.title, overflow: TextOverflow.ellipsis),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              widget.spec.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+            ),
+            Text(
+              widget.spec.category.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 11.5, color: Colors.white.withValues(alpha: 0.72)),
+            ),
+          ],
+        ),
         actions: [
           IconButton(
-            tooltip: _isFavorite ? 'Remove Bookmark' : 'Bookmark Calculator',
+            tooltip: _isFavorite ? 'Unpin Tool' : 'Pin Tool',
             icon: Icon(_isFavorite ? Icons.bookmark_rounded : Icons.bookmark_border_rounded),
             onPressed: () {
               setState(() => _isFavorite = !_isFavorite);
@@ -142,12 +164,7 @@ class _CalculatorDetailScreenState extends State<CalculatorDetailScreen> {
             },
           ),
           IconButton(
-            tooltip: 'Copy Report',
-            icon: const Icon(Icons.copy_rounded),
-            onPressed: _copySummary,
-          ),
-          IconButton(
-            tooltip: 'Reset Defaults',
+            tooltip: 'Reset Inputs',
             icon: const Icon(Icons.refresh_rounded),
             onPressed: () => setState(() {
               _initDefaults();
@@ -160,113 +177,132 @@ class _CalculatorDetailScreenState extends State<CalculatorDetailScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
           children: [
-            // Responsive Unit Switcher & Save Button
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final isCompact = constraints.maxWidth < 360;
-                final segmented = SegmentedButton<UnitSystem>(
-                  showSelectedIcon: false,
-                  segments: [
-                    ButtonSegment(
-                      value: UnitSystem.metric,
-                      label: Text(
-                        isCompact ? 'Metric' : 'Metric (m)',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    ButtonSegment(
-                      value: UnitSystem.imperial,
-                      label: Text(
-                        isCompact ? 'Imperial' : 'Imperial (ft)',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                  selected: {_unitSystem},
-                  onSelectionChanged: (s) => _switchUnitSystem(s.first),
-                );
-
-                final saveBtn = FilledButton.tonalIcon(
-                  onPressed: _saveToHistory,
-                  icon: const Icon(Icons.save_alt_rounded, size: 18),
-                  label: const Text('Save'),
-                );
-
-                if (constraints.maxWidth < 310) {
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      segmented,
-                      const SizedBox(height: 8),
-                      saveBtn,
-                    ],
-                  );
-                }
-
-                return Row(
-                  children: [
-                    Expanded(child: segmented),
-                    const SizedBox(width: 10),
-                    saveBtn,
-                  ],
-                );
-              },
-            ),
-            const SizedBox(height: 14),
-
-            // Primary Result Hero Card
+            // Blueprint Hero Result Card
             Container(
-              padding: const EdgeInsets.all(16),
+              clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(18),
                 gradient: LinearGradient(
                   colors: [
-                    widget.spec.category.accentColor.withValues(alpha: 0.92),
-                    widget.spec.category.accentColor.withValues(alpha: 0.72),
+                    AppTheme.blueprintNavy,
+                    Color.lerp(AppTheme.blueprintNavy, accent, 0.42)!,
                   ],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    _output.primaryTitle,
-                    style: const TextStyle(
-                      color: Colors.white70,
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                    ),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppTheme.blueprintNavy.withValues(alpha: 0.16),
+                    blurRadius: 14,
+                    offset: const Offset(0, 6),
                   ),
-                  const SizedBox(height: 4),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      _output.primaryValue,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 26,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.4,
-                      ),
-                    ),
-                  ),
-                  if (_output.primarySubtitle != null) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      _output.primarySubtitle!,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
                 ],
+              ),
+              child: CustomPaint(
+                painter: BlueprintGridPainter(
+                  lineColor: Colors.white.withValues(alpha: 0.06),
+                  spacing: 20,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: accent.withValues(alpha: 0.9),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              _unitSystem.label.toUpperCase(),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.6,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              _output.primaryTitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.8),
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 160),
+                        child: FittedBox(
+                          key: ValueKey(_output.primaryValue),
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            _output.primaryValue,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 30,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.6,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ),
+                      ),
+                      if (_output.primarySubtitle != null) ...[
+                        const SizedBox(height: 5),
+                        Text(
+                          _output.primarySubtitle!,
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.88),
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 14),
+                      // Quick Action Strip inside Hero Card
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          _HeroActionPill(
+                            icon: Icons.straighten_rounded,
+                            label: _unitSystem == UnitSystem.metric
+                                ? 'Switch to Imperial'
+                                : 'Switch to Metric',
+                            onTap: () => _switchUnitSystem(
+                              _unitSystem == UnitSystem.metric
+                                  ? UnitSystem.imperial
+                                  : UnitSystem.metric,
+                            ),
+                          ),
+                          _HeroActionPill(
+                            icon: Icons.save_alt_rounded,
+                            label: 'Save',
+                            onTap: _saveToHistory,
+                          ),
+                          _HeroActionPill(
+                            icon: Icons.copy_rounded,
+                            label: 'Copy',
+                            onTap: _copySummary,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
 
@@ -275,42 +311,33 @@ class _CalculatorDetailScreenState extends State<CalculatorDetailScreen> {
               CalculatorDiagram(
                 type: _output.diagramType!,
                 data: _output.diagramData,
+                accentColor: accent,
               ),
             ],
 
-            const SizedBox(height: 14),
-            Text(
-              'INPUT PARAMETERS',
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: cs.onSurfaceVariant,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.8,
-              ),
-            ),
+            const SizedBox(height: 16),
+            _SectionLabel(label: 'DIMENSIONS & PARAMETERS', accent: accent),
             const SizedBox(height: 8),
 
-            // Input Form Card
+            // Compact 2-column responsive input form
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(14),
-                child: Column(
-                  children: _buildFieldWidgets(),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    return Column(
+                      children: _buildCompactFieldWidgets(constraints.maxWidth),
+                    );
+                  },
                 ),
               ),
             ),
 
-            const SizedBox(height: 16),
-            Text(
-              'DETAILED BREAKDOWN',
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: cs.onSurfaceVariant,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.8,
-              ),
-            ),
+            const SizedBox(height: 18),
+            _SectionLabel(label: 'ESTIMATED QUANTITIES', accent: accent),
             const SizedBox(height: 8),
 
-            // Intrinsic-height responsive metrics grid (zero vertical overflow on any font scale)
+            // Intrinsic-height responsive metrics grid (zero vertical overflow)
             LayoutBuilder(
               builder: (context, constraints) {
                 final cols = constraints.maxWidth >= 600
@@ -327,7 +354,10 @@ class _CalculatorDetailScreenState extends State<CalculatorDetailScreen> {
                     if (idx < _output.metrics.length) {
                       rowItems.add(
                         Expanded(
-                          child: _MetricCard(metric: _output.metrics[idx]),
+                          child: _QuantityCard(
+                            metric: _output.metrics[idx],
+                            accent: accent,
+                          ),
                         ),
                       );
                     } else {
@@ -356,14 +386,14 @@ class _CalculatorDetailScreenState extends State<CalculatorDetailScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Proportion Visual',
+                        'Material / Cost Split',
                         style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                       ),
                       const SizedBox(height: 10),
                       ClipRRect(
-                        borderRadius: BorderRadius.circular(6),
+                        borderRadius: BorderRadius.circular(8),
                         child: SizedBox(
-                          height: 12,
+                          height: 14,
                           child: Row(
                             children: _output.breakdown
                                 .map(
@@ -376,31 +406,40 @@ class _CalculatorDetailScreenState extends State<CalculatorDetailScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 12),
                       Wrap(
-                        spacing: 14,
-                        runSpacing: 6,
+                        spacing: 12,
+                        runSpacing: 8,
                         children: _output.breakdown.map((item) {
-                          return Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Container(
-                                width: 10,
-                                height: 10,
-                                decoration: BoxDecoration(
-                                  color: item.color,
-                                  shape: BoxShape.circle,
+                          return Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                            decoration: BoxDecoration(
+                              color: item.color.withValues(alpha: 0.10),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 8,
+                                  height: 8,
+                                  decoration: BoxDecoration(
+                                    color: item.color,
+                                    shape: BoxShape.circle,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(width: 6),
-                              Flexible(
-                                child: Text(
-                                  '${item.label}: ${item.value}',
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    '${item.label}: ${item.value}',
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.labelMedium?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           );
                         }).toList(),
                       ),
@@ -410,20 +449,21 @@ class _CalculatorDetailScreenState extends State<CalculatorDetailScreen> {
               ),
             ],
 
-            if (_output.notes.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: _output.notes.map((note) {
+            const SizedBox(height: 14),
+            // Engineering notes + estimation disclaimer
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ..._output.notes.map((note) {
                       return Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        padding: const EdgeInsets.only(bottom: 6),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Icon(Icons.info_outline_rounded, size: 15, color: cs.onSurfaceVariant),
+                            Icon(Icons.engineering_outlined, size: 15, color: accent),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
@@ -434,80 +474,199 @@ class _CalculatorDetailScreenState extends State<CalculatorDetailScreen> {
                           ],
                         ),
                       );
-                    }).toList(),
-                  ),
+                    }),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(Icons.info_outline_rounded, size: 15, color: cs.onSurfaceVariant),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'For planning & quantity estimation only. Verify structural specifications with a qualified engineer.',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: cs.onSurfaceVariant,
+                              fontStyle: FontStyle.italic,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
-            ],
+            ),
           ],
         ),
       ),
     );
   }
 
-  List<Widget> _buildFieldWidgets() {
+  List<Widget> _buildCompactFieldWidgets(double availableWidth) {
     final widgets = <Widget>[];
     final fields = widget.spec.fields;
+    final useTwoColumns = availableWidth >= 300;
+    int i = 0;
 
-    for (int i = 0; i < fields.length; i++) {
-      final field = fields[i];
-      if (i > 0) widgets.add(const SizedBox(height: 12));
+    while (i < fields.length) {
+      if (widgets.isNotEmpty) widgets.add(const SizedBox(height: 12));
+      final f1 = fields[i];
 
-      if (field.isDropdown) {
+      if (f1.isDropdown || !useTwoColumns) {
+        widgets.add(_buildSingleField(f1));
+        i += 1;
+      } else if (i + 1 < fields.length && !fields[i + 1].isDropdown) {
+        final f2 = fields[i + 1];
         widgets.add(
-          DropdownButtonFormField<String>(
-            initialValue: _inputs[field.key]?.toString(),
-            isExpanded: true,
-            decoration: InputDecoration(labelText: field.label),
-            items: field.options!
-                .map(
-                  (opt) => DropdownMenuItem(
-                    value: opt.value,
-                    child: Text(
-                      opt.label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                )
-                .toList(),
-            onChanged: (val) {
-              if (val == null) return;
-              setState(() {
-                _inputs[field.key] = val;
-                _recalculate();
-              });
-            },
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: _buildSingleField(f1)),
+              const SizedBox(width: 10),
+              Expanded(child: _buildSingleField(f2)),
+            ],
           ),
         );
+        i += 2;
       } else {
-        final unit = field.unitFor(_unitSystem);
-        widgets.add(
-          TextField(
-            controller: _controllers[field.key],
-            keyboardType: TextInputType.numberWithOptions(decimal: !field.isInteger),
-            decoration: InputDecoration(
-              labelText: field.label,
-              suffixText: unit.isNotEmpty ? unit : null,
-            ),
-            onChanged: (text) {
-              setState(() {
-                _inputs[field.key] = double.tryParse(text) ?? 0.0;
-                _recalculate();
-              });
-            },
-          ),
-        );
+        widgets.add(_buildSingleField(f1));
+        i += 1;
       }
     }
     return widgets;
   }
+
+  Widget _buildSingleField(CalculatorField field) {
+    if (field.isDropdown) {
+      return DropdownButtonFormField<String>(
+        initialValue: _inputs[field.key]?.toString(),
+        isExpanded: true,
+        decoration: InputDecoration(labelText: field.label),
+        items: field.options!
+            .map(
+              (opt) => DropdownMenuItem(
+                value: opt.value,
+                child: Text(opt.label, maxLines: 1, overflow: TextOverflow.ellipsis),
+              ),
+            )
+            .toList(),
+        onChanged: (val) {
+          if (val == null) return;
+          setState(() {
+            _inputs[field.key] = val;
+            _recalculate();
+          });
+        },
+      );
+    }
+
+    final unit = field.unitFor(_unitSystem);
+    return TextField(
+      controller: _controllers[field.key],
+      keyboardType: TextInputType.numberWithOptions(decimal: !field.isInteger),
+      style: const TextStyle(
+        fontSize: 15,
+        fontWeight: FontWeight.w600,
+        fontFeatures: [FontFeature.tabularFigures()],
+      ),
+      decoration: InputDecoration(
+        labelText: field.label,
+        suffixText: unit.isNotEmpty ? unit : null,
+      ),
+      onChanged: (text) {
+        setState(() {
+          _inputs[field.key] = double.tryParse(text) ?? 0.0;
+          _recalculate();
+        });
+      },
+    );
+  }
 }
 
-class _MetricCard extends StatelessWidget {
-  const _MetricCard({required this.metric});
+class _HeroActionPill extends StatelessWidget {
+  const _HeroActionPill({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 15, color: Colors.white),
+            const SizedBox(width: 5),
+            Text(
+              label,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel({required this.label, required this.accent});
+
+  final String label;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Row(
+      children: [
+        Container(
+          width: 4,
+          height: 14,
+          decoration: BoxDecoration(
+            color: accent,
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: cs.onSurfaceVariant,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.9,
+                ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _QuantityCard extends StatelessWidget {
+  const _QuantityCard({required this.metric, required this.accent});
 
   final ResultMetric metric;
+  final Color accent;
 
   @override
   Widget build(BuildContext context) {
@@ -515,43 +674,54 @@ class _MetricCard extends StatelessWidget {
     final cs = theme.colorScheme;
 
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              metric.label,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: cs.onSurfaceVariant,
+      clipBehavior: Clip.antiAlias,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(width: 3.5, color: accent.withValues(alpha: 0.75)),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    metric.label,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: cs.onSurfaceVariant,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    metric.value,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  if (metric.subtitle != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      metric.subtitle!,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
-            const SizedBox(height: 3),
-            Text(
-              metric.value,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            if (metric.subtitle != null) ...[
-              const SizedBox(height: 2),
-              Text(
-                metric.subtitle!,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: cs.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

@@ -1,17 +1,16 @@
-# construction_calculator
+# PrimeBuild — Construction Calculator
 
-A new Flutter project.
+An offline-first Flutter construction, civil engineering, and material estimation suite (`com.primebuild.constructioncalculator`).
 
-## Getting Started
+## Features
+- **22 Calculators across 8 Categories:** Concrete & Mix, Masonry & Walls, Finishing & Paint, Steel & Rebar, Structure & Roof, Earthwork & Site, Area & Tanks, and Budget & Finance.
+- **Live Blueprint Schematics:** Custom vector drafting diagrams for slabs, columns, walls, stairs, roofs, beams, trenches, and tanks.
+- **Metric & Imperial Support:** Instant switching between `m / mm` and `ft / in` across every tool.
+- **6-Category Unit Converter:** Length, Area, Volume, Weight, Pressure, and Temperature with quick presets and tap-to-copy equivalents.
+- **100% Offline & Private:** Zero external permissions or network calls required.
 
-This project is a starting point for a Flutter application.
-
-A few resources to get you started if this is your first Flutter project:
-
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Run
+```bash
+flutter pub get
+flutter run
+```

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../calculators/construction_calculators.dart';
 import '../models/calculator_models.dart';
 import '../models/unit_system.dart';
+import '../theme/app_theme.dart';
+import '../widgets/brand_widgets.dart';
 import 'calculator_detail_screen.dart';
 import 'history_screen.dart';
 import 'unit_converter_screen.dart';
@@ -29,8 +31,15 @@ class _HomeScreenState extends State<HomeScreen> {
   int _navIndex = 0;
   CalculatorCategory? _selectedCategory;
   String _searchQuery = '';
-  final Set<String> _favorites = {'concrete_slab', 'brick_wall', 'rebar_weight'};
+  final TextEditingController _searchController = TextEditingController();
+  final Set<String> _favorites = {'concrete_slab', 'brick_wall', 'rebar_weight', 'roof_pitch'};
   final List<HistoryEntry> _history = [];
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   List<CalculatorSpec> get _filteredCalculators {
     final q = _searchQuery.trim().toLowerCase();
@@ -45,6 +54,14 @@ class _HomeScreenState extends State<HomeScreen> {
     }).toList();
   }
 
+  void _toggleFavorite(String id) {
+    setState(() {
+      if (!_favorites.remove(id)) {
+        _favorites.add(id);
+      }
+    });
+  }
+
   void _openCalculator(CalculatorSpec spec) {
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -53,13 +70,7 @@ class _HomeScreenState extends State<HomeScreen> {
           unitSystem: widget.unitSystem,
           onUnitSystemChanged: widget.onUnitSystemChanged,
           isFavorite: _favorites.contains(spec.id),
-          onToggleFavorite: () {
-            setState(() {
-              if (!_favorites.remove(spec.id)) {
-                _favorites.add(spec.id);
-              }
-            });
-          },
+          onToggleFavorite: () => _toggleFavorite(spec.id),
           onSaveHistory: (entry) {
             setState(() => _history.insert(0, entry));
           },
@@ -70,50 +81,79 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final titles = ['Construction Calculator', 'Unit Converter', 'Saved & History'];
+    final isDark = widget.isDarkMode;
 
     return Scaffold(
       appBar: AppBar(
+        toolbarHeight: 62,
+        flexibleSpace: CustomPaint(
+          painter: BlueprintGridPainter(
+            lineColor: Colors.white.withValues(alpha: 0.055),
+            spacing: 20,
+          ),
+          child: const SizedBox.expand(),
+        ),
         title: Row(
           children: [
-            const Icon(Icons.engineering_rounded, size: 22),
-            const SizedBox(width: 8),
+            const PrimeBuildLogo(size: 32),
+            const SizedBox(width: 10),
             Expanded(
-              child: Text(
-                titles[_navIndex],
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    _navIndex == 0
+                        ? 'PrimeBuild'
+                        : (_navIndex == 1 ? 'Unit Converter' : 'Workspace'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 17.5,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.3,
+                      color: Colors.white,
+                    ),
+                  ),
+                  Text(
+                    _navIndex == 0
+                        ? '${ConstructionCalculators.all.length} Offline Calculators'
+                        : (_navIndex == 1
+                            ? '6 Engineering Categories'
+                            : '${_favorites.length} Pinned • ${_history.length} Saved'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w500,
+                      color: Colors.white.withValues(alpha: 0.72),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
         ),
         actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 4),
-            child: TextButton(
-              style: TextButton.styleFrom(
-                foregroundColor: Colors.white,
-                backgroundColor: Colors.white.withValues(alpha: 0.14),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                minimumSize: const Size(0, 32),
-              ),
-              onPressed: () {
-                widget.onUnitSystemChanged(
-                  widget.unitSystem == UnitSystem.metric
-                      ? UnitSystem.imperial
-                      : UnitSystem.metric,
-                );
-              },
-              child: Text(
-                widget.unitSystem.shortLabel,
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-              ),
-            ),
+          _UnitTogglePill(
+            unitSystem: widget.unitSystem,
+            onToggle: () {
+              widget.onUnitSystemChanged(
+                widget.unitSystem == UnitSystem.metric
+                    ? UnitSystem.imperial
+                    : UnitSystem.metric,
+              );
+            },
           ),
           IconButton(
-            tooltip: widget.isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode',
-            icon: Icon(widget.isDarkMode ? Icons.light_mode_rounded : Icons.dark_mode_rounded),
+            tooltip: isDark ? 'Light Theme' : 'Dark Theme',
+            icon: Icon(isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded, size: 21),
             onPressed: widget.onToggleTheme,
+          ),
+          IconButton(
+            tooltip: 'About & Disclaimer',
+            icon: const Icon(Icons.info_outline_rounded, size: 21),
+            onPressed: () => showAboutDisclaimerSheet(context),
           ),
         ],
       ),
@@ -121,48 +161,62 @@ class _HomeScreenState extends State<HomeScreen> {
         child: IndexedStack(
           index: _navIndex,
           children: [
-            _buildCalculatorsTab(context),
+            _buildToolsHub(context),
             const UnitConverterScreen(),
             HistoryScreen(
               favorites: _favorites,
               history: _history,
               onOpenCalculator: _openCalculator,
+              onRemoveFavorite: _toggleFavorite,
+              onRemoveHistoryAt: (index) => setState(() => _history.removeAt(index)),
               onClearHistory: () => setState(() => _history.clear()),
             ),
           ],
         ),
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _navIndex,
-        onDestinationSelected: (i) => setState(() => _navIndex = i),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.calculate_outlined),
-            selectedIcon: Icon(Icons.calculate_rounded),
-            label: 'Calculators',
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          border: Border(
+            top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
           ),
-          NavigationDestination(
-            icon: Icon(Icons.swap_horiz_rounded),
-            selectedIcon: Icon(Icons.swap_horizontal_circle_rounded),
-            label: 'Converter',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.bookmarks_outlined),
-            selectedIcon: Icon(Icons.bookmarks_rounded),
-            label: 'Saved',
-          ),
-        ],
+        ),
+        child: NavigationBar(
+          selectedIndex: _navIndex,
+          onDestinationSelected: (i) => setState(() => _navIndex = i),
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.architecture_outlined),
+              selectedIcon: Icon(Icons.architecture_rounded),
+              label: 'Tools',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.swap_horiz_rounded),
+              selectedIcon: Icon(Icons.swap_horizontal_circle_rounded),
+              label: 'Converter',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.folder_outlined),
+              selectedIcon: Icon(Icons.folder_rounded),
+              label: 'Saved',
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildCalculatorsTab(BuildContext context) {
+  Widget _buildToolsHub(BuildContext context) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
     final items = _filteredCalculators;
-    // Scale card height with system text scale so cards never overflow on large font settings.
+    final pinnedSpecs = _favorites
+        .map(ConstructionCalculators.byId)
+        .whereType<CalculatorSpec>()
+        .toList();
+    final isGroupedView = _selectedCategory == null && _searchQuery.trim().isEmpty;
+
     final textScale = MediaQuery.textScalerOf(context).scale(14) / 14.0;
-    final cardExtent = math.max(148.0, 82.0 + textScale * 74.0);
+    final cardExtent = math.max(152.0, 86.0 + textScale * 74.0);
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -171,162 +225,457 @@ class _HomeScreenState extends State<HomeScreen> {
         }
         final crossAxisCount = constraints.maxWidth < 300
             ? 1
-            : (constraints.maxWidth / 220).floor().clamp(2, 5);
+            : (constraints.maxWidth / 215).floor().clamp(2, 5);
 
-        return CustomScrollView(
-          slivers: [
+        final slivers = <Widget>[
+          // Search bar + Category pills
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+            sliver: SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  TextField(
+                    controller: _searchController,
+                    decoration: InputDecoration(
+                      hintText: 'Search concrete, brick, steel, roof, EMI...',
+                      prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                      suffixIcon: _searchQuery.isNotEmpty
+                          ? IconButton(
+                              tooltip: 'Clear search',
+                              icon: const Icon(Icons.close_rounded, size: 18),
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() => _searchQuery = '');
+                              },
+                            )
+                          : null,
+                      fillColor: cs.surface,
+                    ),
+                    onChanged: (v) => setState(() => _searchQuery = v),
+                  ),
+                  const SizedBox(height: 12),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: ChoiceChip(
+                            label: Text('All (${ConstructionCalculators.all.length})'),
+                            selected: _selectedCategory == null,
+                            showCheckmark: false,
+                            onSelected: (_) => setState(() => _selectedCategory = null),
+                          ),
+                        ),
+                        ...CalculatorCategory.values.map((cat) {
+                          final selected = _selectedCategory == cat;
+                          return Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: ChoiceChip(
+                              avatar: Icon(
+                                cat.icon,
+                                size: 15,
+                                color: selected
+                                    ? (widget.isDarkMode
+                                        ? const Color(0xFF1A0D07)
+                                        : Colors.white)
+                                    : cat.accentColor,
+                              ),
+                              label: Text(cat.label),
+                              selected: selected,
+                              showCheckmark: false,
+                              onSelected: (_) => setState(
+                                () => _selectedCategory = selected ? null : cat,
+                              ),
+                            ),
+                          );
+                        }),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          // Pinned Quick-Access Carousel (shown in default unfiltered view)
+          if (isGroupedView && pinnedSpecs.isNotEmpty)
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
               sliver: SliverToBoxAdapter(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    TextField(
-                      decoration: const InputDecoration(
-                        hintText: 'Search concrete, brick, rebar, roof, EMI...',
-                        prefixIcon: Icon(Icons.search_rounded),
-                      ),
-                      onChanged: (v) => setState(() => _searchQuery = v),
-                    ),
-                    const SizedBox(height: 10),
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.only(right: 8),
-                            child: FilterChip(
-                              label: Text('All (${ConstructionCalculators.all.length})'),
-                              selected: _selectedCategory == null,
-                              onSelected: (_) => setState(() => _selectedCategory = null),
-                            ),
+                    Row(
+                      children: [
+                        Icon(Icons.push_pin_rounded, size: 14, color: cs.primary),
+                        const SizedBox(width: 6),
+                        Text(
+                          'QUICK ACCESS',
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: cs.onSurfaceVariant,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.9,
                           ),
-                          ...CalculatorCategory.values.map((cat) {
-                            return Padding(
-                              padding: const EdgeInsets.only(right: 8),
-                              child: FilterChip(
-                                avatar: Icon(cat.icon, size: 16, color: cat.accentColor),
-                                label: Text(cat.label),
-                                selected: _selectedCategory == cat,
-                                onSelected: (_) => setState(
-                                  () => _selectedCategory = _selectedCategory == cat ? null : cat,
-                                ),
-                              ),
-                            );
-                          }),
-                        ],
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      height: math.max(84.0, 56.0 + textScale * 28.0),
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: pinnedSpecs.length,
+                        separatorBuilder: (_, _) => const SizedBox(width: 10),
+                        itemBuilder: (context, index) {
+                          final spec = pinnedSpecs[index];
+                          return _QuickAccessPillCard(
+                            spec: spec,
+                            onTap: () => _openCalculator(spec),
+                          );
+                        },
                       ),
                     ),
                   ],
                 ),
               ),
             ),
-            if (items.isEmpty)
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Text(
-                      'No calculators match "$_searchQuery"',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
-                    ),
+        ];
+
+        if (items.isEmpty) {
+          slivers.add(
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(28),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.search_off_rounded, size: 44, color: cs.onSurfaceVariant),
+                      const SizedBox(height: 10),
+                      Text(
+                        'No tools match "$_searchQuery"',
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.titleSmall?.copyWith(color: cs.onSurfaceVariant),
+                      ),
+                    ],
                   ),
                 ),
-              )
-            else
+              ),
+            ),
+          );
+        } else if (isGroupedView) {
+          // Organized category sections for clean visual hierarchy
+          for (final cat in CalculatorCategory.values) {
+            final catItems = items.where((c) => c.category == cat).toList();
+            if (catItems.isEmpty) continue;
+
+            slivers.add(
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+                sliver: SliverToBoxAdapter(
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 4,
+                        height: 16,
+                        decoration: BoxDecoration(
+                          color: cat.accentColor,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          cat.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.1,
+                          ),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: cat.accentColor.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          '${catItems.length}',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: cat.accentColor,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+
+            slivers.add(
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
                 sliver: SliverGrid(
                   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: crossAxisCount,
-                    mainAxisSpacing: 12,
-                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 10,
+                    crossAxisSpacing: 10,
                     mainAxisExtent: cardExtent,
                   ),
                   delegate: SliverChildBuilderDelegate(
                     (context, index) {
-                      final spec = items[index];
-                      final isFav = _favorites.contains(spec.id);
-                      return _CalculatorCard(
+                      final spec = catItems[index];
+                      return _ToolCard(
                         spec: spec,
-                        isFavorite: isFav,
+                        isFavorite: _favorites.contains(spec.id),
                         onTap: () => _openCalculator(spec),
+                        onToggleFavorite: () => _toggleFavorite(spec.id),
                       );
                     },
-                    childCount: items.length,
+                    childCount: catItems.length,
                   ),
                 ),
               ),
-          ],
-        );
+            );
+          }
+          slivers.add(const SliverToBoxAdapter(child: SizedBox(height: 28)));
+        } else {
+          // Flat grid for active category filter or search results
+          slivers.add(
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+              sliver: SliverGrid(
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: crossAxisCount,
+                  mainAxisSpacing: 10,
+                  crossAxisSpacing: 10,
+                  mainAxisExtent: cardExtent,
+                ),
+                delegate: SliverChildBuilderDelegate(
+                  (context, index) {
+                    final spec = items[index];
+                    return _ToolCard(
+                      spec: spec,
+                      isFavorite: _favorites.contains(spec.id),
+                      onTap: () => _openCalculator(spec),
+                      onToggleFavorite: () => _toggleFavorite(spec.id),
+                    );
+                  },
+                  childCount: items.length,
+                ),
+              ),
+            ),
+          );
+        }
+
+        return CustomScrollView(slivers: slivers);
       },
     );
   }
 }
 
-class _CalculatorCard extends StatelessWidget {
-  const _CalculatorCard({
+class _UnitTogglePill extends StatelessWidget {
+  const _UnitTogglePill({
+    required this.unitSystem,
+    required this.onToggle,
+  });
+
+  final UnitSystem unitSystem;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 2),
+      child: InkWell(
+        onTap: onToggle,
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: AppTheme.copperPrimary.withValues(alpha: 0.24),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppTheme.copperLight.withValues(alpha: 0.55)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.straighten_rounded, size: 14, color: Colors.white),
+              const SizedBox(width: 4),
+              Text(
+                unitSystem == UnitSystem.metric ? 'm/mm' : 'ft/in',
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickAccessPillCard extends StatelessWidget {
+  const _QuickAccessPillCard({
     required this.spec,
-    required this.isFavorite,
     required this.onTap,
   });
 
   final CalculatorSpec spec;
-  final bool isFavorite;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
+    final accent = spec.category.accentColor;
+
+    return SizedBox(
+      width: 178,
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(9),
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  child: Icon(spec.icon, color: accent, size: 20),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        spec.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        spec.category.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelSmall?.copyWith(color: cs.onSurfaceVariant),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ToolCard extends StatelessWidget {
+  const _ToolCard({
+    required this.spec,
+    required this.isFavorite,
+    required this.onTap,
+    required this.onToggleFavorite,
+  });
+
+  final CalculatorSpec spec;
+  final bool isFavorite;
+  final VoidCallback onTap;
+  final VoidCallback onToggleFavorite;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final accent = spec.category.accentColor;
 
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: spec.category.accentColor.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(height: 3.5, color: accent.withValues(alpha: 0.85)),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 10, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: accent.withValues(alpha: 0.13),
+                            borderRadius: BorderRadius.circular(11),
+                          ),
+                          child: Icon(spec.icon, color: accent, size: 21),
+                        ),
+                        InkWell(
+                          onTap: onToggleFavorite,
+                          borderRadius: BorderRadius.circular(16),
+                          child: Padding(
+                            padding: const EdgeInsets.all(4),
+                            child: Icon(
+                              isFavorite
+                                  ? Icons.bookmark_rounded
+                                  : Icons.bookmark_border_rounded,
+                              size: 18,
+                              color: isFavorite ? cs.primary : cs.onSurfaceVariant.withValues(alpha: 0.55),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    child: Icon(spec.icon, color: spec.category.accentColor, size: 22),
-                  ),
-                  if (isFavorite)
-                    Icon(Icons.bookmark_rounded, size: 18, color: cs.primary),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Text(
-                spec.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 3),
-              Expanded(
-                child: Text(
-                  spec.subtitle,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: cs.onSurfaceVariant,
-                    height: 1.25,
-                  ),
+                    const SizedBox(height: 10),
+                    Text(
+                      spec.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.1,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Expanded(
+                      child: Text(
+                        spec.subtitle,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: cs.onSurfaceVariant,
+                          height: 1.28,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

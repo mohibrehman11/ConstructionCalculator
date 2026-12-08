@@ -4,24 +4,24 @@ import 'screens/home_screen.dart';
 import 'theme/app_theme.dart';
 
 void main() {
-  runApp(const ConstructionCalculatorApp());
+  runApp(const PrimeBuildApp());
 }
 
-class ConstructionCalculatorApp extends StatefulWidget {
-  const ConstructionCalculatorApp({super.key});
+class PrimeBuildApp extends StatefulWidget {
+  const PrimeBuildApp({super.key});
 
   @override
-  State<ConstructionCalculatorApp> createState() => _ConstructionCalculatorAppState();
+  State<PrimeBuildApp> createState() => _PrimeBuildAppState();
 }
 
-class _ConstructionCalculatorAppState extends State<ConstructionCalculatorApp> {
+class _PrimeBuildAppState extends State<PrimeBuildApp> {
   UnitSystem _unitSystem = UnitSystem.metric;
   ThemeMode _themeMode = ThemeMode.light;
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Construction Calculator',
+      title: 'PrimeBuild',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
