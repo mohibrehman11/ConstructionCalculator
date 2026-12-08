@@ -1,0 +1,147 @@
+import 'package:flutter/material.dart';
+import 'unit_system.dart';
+
+enum CalculatorCategory {
+  concrete('Concrete & Mix', Icons.foundation, Color(0xFFD97706)),
+  masonry('Masonry & Bricks', Icons.grid_view_rounded, Color(0xFFDC2626)),
+  finishing('Plaster, Paint & Tiles', Icons.format_paint_rounded, Color(0xFF0891B2)),
+  steel('Steel & Rebar', Icons.architecture_rounded, Color(0xFF475569)),
+  rcc('RCC & Structure', Icons.home_work_rounded, Color(0xFF2563EB)),
+  earthwork('Earthwork & Trench', Icons.terrain_rounded, Color(0xFF65A30D)),
+  geometry('Area & Volume', Icons.square_foot_rounded, Color(0xFF7C3AED)),
+  cost('Cost & Loan EMI', Icons.calculate_rounded, Color(0xFF059669));
+
+  const CalculatorCategory(this.label, this.icon, this.accentColor);
+  final String label;
+  final IconData icon;
+  final Color accentColor;
+}
+
+class CalculatorOption {
+  const CalculatorOption({required this.value, required this.label});
+  final String value;
+  final String label;
+}
+
+class CalculatorField {
+  const CalculatorField({
+    required this.key,
+    required this.label,
+    this.unitMetric = '',
+    this.unitImperial = '',
+    this.defaultMetric = 0,
+    this.defaultImperial = 0,
+    this.options,
+    this.defaultOption,
+    this.isInteger = false,
+  });
+
+  final String key;
+  final String label;
+  final String unitMetric;
+  final String unitImperial;
+  final double defaultMetric;
+  final double defaultImperial;
+  final List<CalculatorOption>? options;
+  final String? defaultOption;
+  final bool isInteger;
+
+  bool get isDropdown => options != null && options!.isNotEmpty;
+
+  String unitFor(UnitSystem system) =>
+      system == UnitSystem.metric ? unitMetric : unitImperial;
+
+  double defaultFor(UnitSystem system) =>
+      system == UnitSystem.metric ? defaultMetric : defaultImperial;
+}
+
+class ResultMetric {
+  const ResultMetric({
+    required this.label,
+    required this.value,
+    this.subtitle,
+  });
+
+  final String label;
+  final String value;
+  final String? subtitle;
+}
+
+class BreakdownItem {
+  const BreakdownItem({
+    required this.label,
+    required this.value,
+    required this.fraction,
+    required this.color,
+  });
+
+  final String label;
+  final String value;
+  final double fraction;
+  final Color color;
+}
+
+class CalculationOutput {
+  const CalculationOutput({
+    required this.primaryTitle,
+    required this.primaryValue,
+    this.primarySubtitle,
+    required this.metrics,
+    this.breakdown = const [],
+    this.notes = const [],
+    this.diagramType,
+    this.diagramData = const {},
+  });
+
+  final String primaryTitle;
+  final String primaryValue;
+  final String? primarySubtitle;
+  final List<ResultMetric> metrics;
+  final List<BreakdownItem> breakdown;
+  final List<String> notes;
+  final String? diagramType;
+  final Map<String, double> diagramData;
+}
+
+typedef CalculatorEngine = CalculationOutput Function(
+  Map<String, dynamic> inputs,
+  UnitSystem system,
+);
+
+class CalculatorSpec {
+  const CalculatorSpec({
+    required this.id,
+    required this.title,
+    required this.subtitle,
+    required this.category,
+    required this.icon,
+    required this.fields,
+    required this.calculate,
+  });
+
+  final String id;
+  final String title;
+  final String subtitle;
+  final CalculatorCategory category;
+  final IconData icon;
+  final List<CalculatorField> fields;
+  final CalculatorEngine calculate;
+}
+
+class HistoryEntry {
+  const HistoryEntry({
+    required this.timestamp,
+    required this.calculatorId,
+    required this.calculatorTitle,
+    required this.primaryTitle,
+    required this.primaryValue,
+    required this.unitSystem,
+  });
+
+  final DateTime timestamp;
+  final String calculatorId;
+  final String calculatorTitle;
+  final String primaryTitle;
+  final String primaryValue;
+  final UnitSystem unitSystem;
+}
