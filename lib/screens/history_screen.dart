@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import '../calculators/construction_calculators.dart';
 import '../models/calculator_models.dart';
 
-class HistoryScreen extends StatelessWidget {
+class HistoryScreen extends StatefulWidget {
   const HistoryScreen({
     super.key,
     required this.favorites,
@@ -21,7 +21,12 @@ class HistoryScreen extends StatelessWidget {
   final ValueChanged<int> onRemoveHistoryAt;
   final VoidCallback onClearHistory;
 
-  void _confirmClear(BuildContext context) {
+  @override
+  State<HistoryScreen> createState() => _HistoryScreenState();
+}
+
+class _HistoryScreenState extends State<HistoryScreen> {
+  void _confirmClear() {
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -35,7 +40,8 @@ class HistoryScreen extends StatelessWidget {
           FilledButton(
             onPressed: () {
               Navigator.of(ctx).pop();
-              onClearHistory();
+              widget.onClearHistory();
+              setState(() {});
             },
             child: const Text('Clear All'),
           ),
@@ -48,235 +54,255 @@ class HistoryScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
-    final favSpecs = favorites
+    final favSpecs = widget.favorites
         .map(ConstructionCalculators.byId)
         .whereType<CalculatorSpec>()
         .toList();
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
-      children: [
-        // Summary Stats Header
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: _StatTile(
-                  icon: Icons.bookmark_rounded,
-                  label: 'Pinned Tools',
-                  value: '${favSpecs.length}',
-                  color: cs.primary,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _StatTile(
-                  icon: Icons.history_rounded,
-                  label: 'Saved Estimates',
-                  value: '${history.length}',
-                  color: const Color(0xFF2B5B84),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 18),
-
-        // Pinned Tools Section
-        _HeaderRow(title: 'PINNED TOOLS', color: cs.primary),
-        const SizedBox(height: 8),
-        if (favSpecs.isEmpty)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(18),
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Saved Workspace'),
+        actions: [
+          if (widget.history.isNotEmpty)
+            IconButton(
+              tooltip: 'Clear Saved Estimates',
+              icon: const Icon(Icons.delete_outline_rounded),
+              onPressed: _confirmClear,
+            ),
+        ],
+      ),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+          children: [
+            IntrinsicHeight(
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Icon(Icons.bookmark_border_rounded, color: cs.onSurfaceVariant),
-                  const SizedBox(width: 12),
                   Expanded(
-                    child: Text(
-                      'Tap the bookmark icon on any tool card to pin it here for instant access.',
-                      style: theme.textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                    child: _StatTile(
+                      icon: Icons.bookmark_rounded,
+                      label: 'Pinned Tools',
+                      value: '${favSpecs.length}',
+                      color: cs.primary,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _StatTile(
+                      icon: Icons.history_rounded,
+                      label: 'Saved Estimates',
+                      value: '${widget.history.length}',
+                      color: const Color(0xFF2B5B84),
                     ),
                   ),
                 ],
               ),
             ),
-          )
-        else
-          Card(
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              children: List.generate(favSpecs.length, (i) {
-                final spec = favSpecs[i];
-                final accent = spec.category.accentColor;
-                return Column(
-                  children: [
-                    if (i > 0) const Divider(height: 1),
-                    ListTile(
-                      leading: Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: accent.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(10),
+            const SizedBox(height: 18),
+
+            _HeaderRow(title: 'PINNED TOOLS', color: cs.primary),
+            const SizedBox(height: 8),
+            if (favSpecs.isEmpty)
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: Row(
+                    children: [
+                      Icon(Icons.bookmark_border_rounded, color: cs.onSurfaceVariant),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'Tap the bookmark icon on any tool card to pin it here for instant access.',
+                          style: theme.textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
                         ),
-                        child: Icon(spec.icon, color: accent, size: 20),
                       ),
-                      title: Text(
-                        spec.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      subtitle: Text(
-                        spec.category.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      trailing: IconButton(
-                        tooltip: 'Unpin',
-                        icon: Icon(Icons.bookmark_remove_outlined, color: cs.onSurfaceVariant, size: 20),
-                        onPressed: () => onRemoveFavorite(spec.id),
-                      ),
-                      onTap: () => onOpenCalculator(spec),
-                    ),
-                  ],
-                );
-              }),
-            ),
-          ),
-
-        const SizedBox(height: 20),
-
-        // Saved Calculations Section
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const Expanded(
-              child: _HeaderRow(
-                title: 'SAVED ESTIMATES',
-                color: Color(0xFF2B5B84),
+                    ],
+                  ),
+                ),
+              )
+            else
+              Card(
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  children: List.generate(favSpecs.length, (i) {
+                    final spec = favSpecs[i];
+                    final accent = spec.category.accentColor;
+                    return Column(
+                      children: [
+                        if (i > 0) const Divider(height: 1),
+                        ListTile(
+                          leading: Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: accent.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Icon(spec.icon, color: accent, size: 20),
+                          ),
+                          title: Text(
+                            spec.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          subtitle: Text(
+                            spec.category.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          trailing: IconButton(
+                            tooltip: 'Unpin',
+                            icon: Icon(Icons.bookmark_remove_outlined,
+                                color: cs.onSurfaceVariant, size: 20),
+                            onPressed: () {
+                              widget.onRemoveFavorite(spec.id);
+                              setState(() {});
+                            },
+                          ),
+                          onTap: () => widget.onOpenCalculator(spec),
+                        ),
+                      ],
+                    );
+                  }),
+                ),
               ),
+
+            const SizedBox(height: 20),
+
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Expanded(
+                  child: _HeaderRow(
+                    title: 'SAVED ESTIMATES',
+                    color: Color(0xFF2B5B84),
+                  ),
+                ),
+                if (widget.history.isNotEmpty)
+                  TextButton.icon(
+                    onPressed: _confirmClear,
+                    icon: const Icon(Icons.delete_outline_rounded, size: 16),
+                    label: const Text('Clear'),
+                  ),
+              ],
             ),
-            if (history.isNotEmpty)
-              TextButton.icon(
-                onPressed: () => _confirmClear(context),
-                icon: const Icon(Icons.delete_outline_rounded, size: 16),
-                label: const Text('Clear'),
+            const SizedBox(height: 8),
+            if (widget.history.isEmpty)
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: Row(
+                    children: [
+                      Icon(Icons.save_alt_rounded, color: cs.onSurfaceVariant),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'No saved estimates yet. Tap "Save" inside any calculator to keep results here.',
+                          style: theme.textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            else
+              Card(
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  children: List.generate(widget.history.length, (index) {
+                    final entry = widget.history[index];
+                    final spec = ConstructionCalculators.byId(entry.calculatorId);
+                    final accent = spec?.category.accentColor ?? cs.primary;
+                    final hh = entry.timestamp.hour.toString().padLeft(2, '0');
+                    final mm = entry.timestamp.minute.toString().padLeft(2, '0');
+
+                    return Column(
+                      children: [
+                        if (index > 0) const Divider(height: 1),
+                        Dismissible(
+                          key: ValueKey(
+                              '${entry.calculatorId}_${entry.timestamp.microsecondsSinceEpoch}'),
+                          direction: DismissDirection.endToStart,
+                          background: Container(
+                            alignment: Alignment.centerRight,
+                            padding: const EdgeInsets.only(right: 20),
+                            color: cs.errorContainer,
+                            child: Icon(Icons.delete_rounded, color: cs.onErrorContainer),
+                          ),
+                          onDismissed: (_) {
+                            widget.onRemoveHistoryAt(index);
+                            setState(() {});
+                          },
+                          child: ListTile(
+                            leading: Container(
+                              width: 10,
+                              height: 10,
+                              decoration: BoxDecoration(
+                                color: accent,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            title: Text(
+                              entry.calculatorTitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontWeight: FontWeight.w700),
+                            ),
+                            subtitle: Text(
+                              '${entry.primaryTitle} • ${entry.unitSystem.label} • $hh:$mm',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                ConstrainedBox(
+                                  constraints: const BoxConstraints(maxWidth: 112),
+                                  child: Text(
+                                    entry.primaryValue,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    textAlign: TextAlign.end,
+                                    style: theme.textTheme.titleSmall?.copyWith(
+                                      color: cs.primary,
+                                      fontWeight: FontWeight.w800,
+                                      fontFeatures: const [FontFeature.tabularFigures()],
+                                    ),
+                                  ),
+                                ),
+                                IconButton(
+                                  tooltip: 'Copy result',
+                                  icon: const Icon(Icons.copy_rounded, size: 17),
+                                  visualDensity: VisualDensity.compact,
+                                  onPressed: () {
+                                    Clipboard.setData(
+                                      ClipboardData(
+                                        text: '${entry.calculatorTitle}: ${entry.primaryValue}',
+                                      ),
+                                    );
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text('Copied to clipboard'),
+                                        behavior: SnackBarBehavior.floating,
+                                        duration: Duration(seconds: 1),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ],
+                            ),
+                            onTap: spec == null ? null : () => widget.onOpenCalculator(spec),
+                          ),
+                        ),
+                      ],
+                    );
+                  }),
+                ),
               ),
           ],
         ),
-        const SizedBox(height: 8),
-        if (history.isEmpty)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(18),
-              child: Row(
-                children: [
-                  Icon(Icons.save_alt_rounded, color: cs.onSurfaceVariant),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      'No saved estimates yet. Tap "Save" inside any calculator to keep results here.',
-                      style: theme.textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          )
-        else
-          Card(
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              children: List.generate(history.length, (index) {
-                final entry = history[index];
-                final spec = ConstructionCalculators.byId(entry.calculatorId);
-                final accent = spec?.category.accentColor ?? cs.primary;
-                final hh = entry.timestamp.hour.toString().padLeft(2, '0');
-                final mm = entry.timestamp.minute.toString().padLeft(2, '0');
-
-                return Column(
-                  children: [
-                    if (index > 0) const Divider(height: 1),
-                    Dismissible(
-                      key: ValueKey('${entry.calculatorId}_${entry.timestamp.microsecondsSinceEpoch}'),
-                      direction: DismissDirection.endToStart,
-                      background: Container(
-                        alignment: Alignment.centerRight,
-                        padding: const EdgeInsets.only(right: 20),
-                        color: cs.errorContainer,
-                        child: Icon(Icons.delete_rounded, color: cs.onErrorContainer),
-                      ),
-                      onDismissed: (_) => onRemoveHistoryAt(index),
-                      child: ListTile(
-                        leading: Container(
-                          width: 10,
-                          height: 10,
-                          decoration: BoxDecoration(
-                            color: accent,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        title: Text(
-                          entry.calculatorTitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                        subtitle: Text(
-                          '${entry.primaryTitle} • ${entry.unitSystem.label} • $hh:$mm',
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 112),
-                              child: Text(
-                                entry.primaryValue,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                textAlign: TextAlign.end,
-                                style: theme.textTheme.titleSmall?.copyWith(
-                                  color: cs.primary,
-                                  fontWeight: FontWeight.w800,
-                                  fontFeatures: const [FontFeature.tabularFigures()],
-                                ),
-                              ),
-                            ),
-                            IconButton(
-                              tooltip: 'Copy result',
-                              icon: const Icon(Icons.copy_rounded, size: 17),
-                              visualDensity: VisualDensity.compact,
-                              onPressed: () {
-                                Clipboard.setData(
-                                  ClipboardData(
-                                    text: '${entry.calculatorTitle}: ${entry.primaryValue}',
-                                  ),
-                                );
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('Copied to clipboard'),
-                                    behavior: SnackBarBehavior.floating,
-                                    duration: Duration(seconds: 1),
-                                  ),
-                                );
-                              },
-                            ),
-                          ],
-                        ),
-                        onTap: spec == null ? null : () => onOpenCalculator(spec),
-                      ),
-                    ),
-                  ],
-                );
-              }),
-            ),
-          ),
-      ],
+      ),
     );
   }
 }

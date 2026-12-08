@@ -1,5 +1,82 @@
 package com.primebuild.constructioncalculator
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
 import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
 
-class MainActivity : FlutterActivity()
+class MainActivity : FlutterActivity() {
+    companion object {
+        private const val CHANNEL = "com.primebuild.constructioncalculator/actions"
+    }
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "shareText" -> {
+                        val text = call.argument<String>("text") ?: ""
+                        val subject = call.argument<String>("subject") ?: "PrimeBuild"
+                        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_SUBJECT, subject)
+                            putExtra(Intent.EXTRA_TEXT, text)
+                        }
+                        try {
+                            startActivity(Intent.createChooser(sendIntent, "Share PrimeBuild"))
+                            result.success(true)
+                        } catch (_: Exception) {
+                            result.success(false)
+                        }
+                    }
+
+                    "openStore" -> {
+                        val pkg = packageName
+                        try {
+                            val marketIntent = Intent(
+                                Intent.ACTION_VIEW,
+                                Uri.parse("market://details?id=$pkg")
+                            )
+                            startActivity(marketIntent)
+                            result.success(true)
+                        } catch (_: ActivityNotFoundException) {
+                            try {
+                                val webIntent = Intent(
+                                    Intent.ACTION_VIEW,
+                                    Uri.parse("https://play.google.com/store/apps/details?id=$pkg")
+                                )
+                                startActivity(webIntent)
+                                result.success(true)
+                            } catch (_: Exception) {
+                                result.success(false)
+                            }
+                        }
+                    }
+
+                    "sendEmail" -> {
+                        val to = call.argument<String>("to") ?: ""
+                        val subject = call.argument<String>("subject") ?: ""
+                        val body = call.argument<String>("body") ?: ""
+                        val uri = Uri.parse(
+                            "mailto:${Uri.encode(to)}" +
+                                "?subject=${Uri.encode(subject)}" +
+                                "&body=${Uri.encode(body)}"
+                        )
+                        val emailIntent = Intent(Intent.ACTION_SENDTO, uri)
+                        try {
+                            startActivity(Intent.createChooser(emailIntent, "Send Feedback"))
+                            result.success(true)
+                        } catch (_: Exception) {
+                            result.success(false)
+                        }
+                    }
+
+                    else -> result.notImplemented()
+                }
+            }
+    }
+}

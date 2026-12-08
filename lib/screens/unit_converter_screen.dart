@@ -94,9 +94,21 @@ class _UnitConverterScreenState extends State<UnitConverterScreen> {
     );
     final formattedResult = '${UnitConverterEngine.formatConverted(result)} ${_toUnit.symbol}';
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
-      children: [
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Unit Converter'),
+        actions: [
+          IconButton(
+            tooltip: 'Copy Result',
+            icon: const Icon(Icons.copy_rounded),
+            onPressed: () => _copyValue(formattedResult),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+          children: [
         // Category pills
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -402,6 +414,8 @@ class _UnitConverterScreenState extends State<UnitConverterScreen> {
           ),
         ),
       ],
+    ),
+      ),
     );
   }
 }
