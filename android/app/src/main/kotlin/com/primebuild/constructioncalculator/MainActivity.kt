@@ -1,4 +1,4 @@
-package com.example.construction_calculator
+package com.primebuild.constructioncalculator
 
 import io.flutter.embedding.android.FlutterActivity
 

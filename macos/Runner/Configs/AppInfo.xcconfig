@@ -8,7 +8,7 @@
 PRODUCT_NAME = construction_calculator
 
 // The application's bundle identifier
-PRODUCT_BUNDLE_IDENTIFIER = com.example.constructionCalculator
+PRODUCT_BUNDLE_IDENTIFIER = com.primebuild.constructioncalculator
 
 // The copyright displayed in application information
-PRODUCT_COPYRIGHT = Copyright © 2026 com.example. All rights reserved.
+PRODUCT_COPYRIGHT = Copyright © 2026 com.primebuild. All rights reserved.
