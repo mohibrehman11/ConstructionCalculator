@@ -59,10 +59,9 @@ android/app/release/
 *.dex
 .cxx/
 
-# Signing & Secrets (never upload to GitHub)
+# Signing & Secrets (make sure your repo is PRIVATE before pushing keystores)
 key.properties
 **/*.keystore
-**/*.jks
 .env
 .env.*
 !.env.example
