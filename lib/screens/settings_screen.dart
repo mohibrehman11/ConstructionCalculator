@@ -11,6 +11,8 @@ class SettingsScreen extends StatefulWidget {
     required this.onUnitSystemChanged,
     required this.isDarkMode,
     required this.onToggleTheme,
+    required this.currencySymbol,
+    required this.onCurrencyChanged,
     required this.pinnedCount,
     required this.savedCount,
     required this.onOpenSaved,
@@ -21,6 +23,8 @@ class SettingsScreen extends StatefulWidget {
   final ValueChanged<UnitSystem> onUnitSystemChanged;
   final bool isDarkMode;
   final VoidCallback onToggleTheme;
+  final String currencySymbol;
+  final ValueChanged<String> onCurrencyChanged;
   final int pinnedCount;
   final int savedCount;
   final VoidCallback onOpenSaved;
@@ -31,8 +35,11 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
+  static const List<String> _currencies = ['\$', '£', '€', '₹', 'Rs', 'AED', 'SAR', 'A\$', 'C\$'];
+
   late UnitSystem _unitSystem;
   late bool _isDarkMode;
+  late String _currencySymbol;
   late int _savedCount;
 
   @override
@@ -40,6 +47,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     super.initState();
     _unitSystem = widget.unitSystem;
     _isDarkMode = widget.isDarkMode;
+    _currencySymbol = widget.currencySymbol;
     _savedCount = widget.savedCount;
   }
 
@@ -421,6 +429,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               widget.onUnitSystemChanged(next);
                             },
                           ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Currency Symbol',
+                          style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: _currencies.map((sym) {
+                            final selected = _currencySymbol == sym;
+                            return ChoiceChip(
+                              label: Text(sym),
+                              selected: selected,
+                              showCheckmark: false,
+                              onSelected: (_) {
+                                setState(() => _currencySymbol = sym);
+                                widget.onCurrencyChanged(sym);
+                              },
+                            );
+                          }).toList(),
                         ),
                       ],
                     ),

@@ -16,6 +16,11 @@ class ConstructionCalculators {
     return v?.toString() ?? fallback;
   }
 
+  static String _cur(Map<String, dynamic> inputs) {
+    final v = inputs['_currency']?.toString().trim();
+    return (v == null || v.isEmpty) ? '\$' : v;
+  }
+
   static ({double c, double s, double a, String name}) _parseMix(String code) {
     switch (code) {
       case 'M10':
@@ -573,10 +578,11 @@ class ConstructionCalculators {
         final tons = totalKg / 1000.0;
         final cost = totalKg * price;
 
+        final cur = _cur(inputs);
         return CalculationOutput(
           primaryTitle: 'Total Rebar Weight',
           primaryValue: UnitHelper.formatWeight(totalKg, system),
-          primarySubtitle: '${tons.toStringAsFixed(3)} Metric Tons • Est. \$${UnitHelper.formatNumber(cost)}',
+          primarySubtitle: '${tons.toStringAsFixed(3)} Metric Tons • Est. $cur${UnitHelper.formatNumber(cost)}',
           metrics: [
             ResultMetric(label: 'Unit Weight', value: '${unitKgPerM.toStringAsFixed(3)} kg/m'),
             ResultMetric(label: 'Weight per Bar', value: UnitHelper.formatWeight(singleKg, system)),
@@ -1118,17 +1124,18 @@ class ConstructionCalculators {
         final finishers = total * 0.165;
         final fittings = total * 0.228;
 
+        final cur = _cur(inputs);
         return CalculationOutput(
           primaryTitle: 'Estimated Total Construction Cost',
-          primaryValue: '\$${UnitHelper.formatNumber(total, decimals: 0)}',
+          primaryValue: '$cur${UnitHelper.formatNumber(total, decimals: 0)}',
           primarySubtitle: 'Based on standard civil thumb-rule distribution',
           metrics: [
-            ResultMetric(label: 'Steel (24.6%)', value: '\$${UnitHelper.formatNumber(steel, decimals: 0)}'),
-            ResultMetric(label: 'Fittings & MEP (22.8%)', value: '\$${UnitHelper.formatNumber(fittings, decimals: 0)}'),
-            ResultMetric(label: 'Finishers (16.5%)', value: '\$${UnitHelper.formatNumber(finishers, decimals: 0)}'),
-            ResultMetric(label: 'Cement (16.4%)', value: '\$${UnitHelper.formatNumber(cement, decimals: 0)}'),
-            ResultMetric(label: 'Sand (12.3%)', value: '\$${UnitHelper.formatNumber(sand, decimals: 0)}'),
-            ResultMetric(label: 'Aggregate (7.4%)', value: '\$${UnitHelper.formatNumber(agg, decimals: 0)}'),
+            ResultMetric(label: 'Steel (24.6%)', value: '$cur${UnitHelper.formatNumber(steel, decimals: 0)}'),
+            ResultMetric(label: 'Fittings & MEP (22.8%)', value: '$cur${UnitHelper.formatNumber(fittings, decimals: 0)}'),
+            ResultMetric(label: 'Finishers (16.5%)', value: '$cur${UnitHelper.formatNumber(finishers, decimals: 0)}'),
+            ResultMetric(label: 'Cement (16.4%)', value: '$cur${UnitHelper.formatNumber(cement, decimals: 0)}'),
+            ResultMetric(label: 'Sand (12.3%)', value: '$cur${UnitHelper.formatNumber(sand, decimals: 0)}'),
+            ResultMetric(label: 'Aggregate (7.4%)', value: '$cur${UnitHelper.formatNumber(agg, decimals: 0)}'),
           ],
           breakdown: [
             BreakdownItem(label: 'Steel', value: '24.6%', fraction: 0.246, color: const Color(0xFF475569)),
@@ -1171,14 +1178,15 @@ class ConstructionCalculators {
         final totalInt = math.max(0.0, totalPay - p);
         final pFrac = totalPay > 0 ? p / totalPay : 1.0;
 
+        final cur = _cur(inputs);
         return CalculationOutput(
           primaryTitle: 'Monthly EMI Payment',
-          primaryValue: '\$${UnitHelper.formatNumber(emi, decimals: 2)} / mo',
+          primaryValue: '$cur${UnitHelper.formatNumber(emi, decimals: 2)} / mo',
           primarySubtitle: '$months monthly installments @ ${annualRate.toStringAsFixed(2)}%',
           metrics: [
-            ResultMetric(label: 'Principal Amount', value: '\$${UnitHelper.formatNumber(p, decimals: 0)}'),
-            ResultMetric(label: 'Total Interest', value: '\$${UnitHelper.formatNumber(totalInt, decimals: 0)}'),
-            ResultMetric(label: 'Total Payable', value: '\$${UnitHelper.formatNumber(totalPay, decimals: 0)}'),
+            ResultMetric(label: 'Principal Amount', value: '$cur${UnitHelper.formatNumber(p, decimals: 0)}'),
+            ResultMetric(label: 'Total Interest', value: '$cur${UnitHelper.formatNumber(totalInt, decimals: 0)}'),
+            ResultMetric(label: 'Total Payable', value: '$cur${UnitHelper.formatNumber(totalPay, decimals: 0)}'),
             ResultMetric(label: 'Interest Ratio', value: '${((1 - pFrac) * 100).toStringAsFixed(1)}%'),
           ],
           breakdown: [

@@ -48,8 +48,10 @@ class CalculatorField {
 
   bool get isDropdown => options != null && options!.isNotEmpty;
 
-  String unitFor(UnitSystem system) =>
-      system == UnitSystem.metric ? unitMetric : unitImperial;
+  String unitFor(UnitSystem system, {String currency = '\$'}) {
+    final raw = system == UnitSystem.metric ? unitMetric : unitImperial;
+    return raw.replaceAll('\$', currency);
+  }
 
   double defaultFor(UnitSystem system) =>
       system == UnitSystem.metric ? defaultMetric : defaultImperial;

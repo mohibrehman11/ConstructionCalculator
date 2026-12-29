@@ -12,6 +12,7 @@ class CalculatorDetailScreen extends StatefulWidget {
     required this.spec,
     required this.unitSystem,
     required this.onUnitSystemChanged,
+    required this.currencySymbol,
     required this.isFavorite,
     required this.onToggleFavorite,
     required this.onSaveHistory,
@@ -20,6 +21,7 @@ class CalculatorDetailScreen extends StatefulWidget {
   final CalculatorSpec spec;
   final UnitSystem unitSystem;
   final ValueChanged<UnitSystem> onUnitSystemChanged;
+  final String currencySymbol;
   final bool isFavorite;
   final VoidCallback onToggleFavorite;
   final ValueChanged<HistoryEntry> onSaveHistory;
@@ -66,6 +68,7 @@ class _CalculatorDetailScreenState extends State<CalculatorDetailScreen> {
   }
 
   void _recalculate() {
+    _inputs['_currency'] = widget.currencySymbol;
     _output = widget.spec.calculate(_inputs, _unitSystem);
   }
 
@@ -559,7 +562,7 @@ class _CalculatorDetailScreenState extends State<CalculatorDetailScreen> {
       );
     }
 
-    final unit = field.unitFor(_unitSystem);
+    final unit = field.unitFor(_unitSystem, currency: widget.currencySymbol);
     return TextField(
       controller: _controllers[field.key],
       keyboardType: TextInputType.numberWithOptions(decimal: !field.isInteger),
