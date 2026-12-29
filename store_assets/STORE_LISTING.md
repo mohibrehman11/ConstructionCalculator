@@ -53,15 +53,15 @@ Disclaimer: All calculations are intended for general material quantity and budg
 
 ---
 
-## 4. Release Notes — v1.0.0 *(≤ 500 characters)*
+## 4. Release Notes — v1.1.0 *(≤ 500 characters)*
 
 ```text
-Initial release of PrimeBuild: Construction Calc!
-• 22 offline civil & construction calculators across 8 categories
-• Live blueprint diagrams for slabs, columns, walls, stairs, roofs, beams, trenches & tanks
-• Instant Metric (m/mm) & Imperial (ft/in) unit switching
-• 6-category Engineering Unit Converter with tap-to-copy equivalents
-• Pin favorite tools, save estimates, copy reports & switch Light/Dark Blueprint themes
+What's new in PrimeBuild v1.1.0 (based on tester feedback):
+- Offline persistence: theme, units, currency, pinned tools & saved estimates now stay saved across restarts
+- Smart unit switching: entered dimensions auto-convert between Metric & Imperial without resetting
+- Currency selector: choose $, £, €, ₹, Rs, AED, SAR, A$, or C$ in Settings
+- Named saved estimates: label projects & tap to reload exact inputs
+- Share formatted estimates directly + new 3-4-5 Square & Diagonal calculator + More Apps
 ```
 
 ---

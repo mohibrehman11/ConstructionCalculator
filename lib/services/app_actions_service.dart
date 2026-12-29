@@ -15,7 +15,7 @@ class AppActionsService {
 
   static Future<bool> shareApp() async {
     const shareText =
-        'Check out PrimeBuild — Construction Calculator! 22 offline tools for concrete, bricks, steel rebar, roofing, stairs, and unit conversion.\n\n$playStoreUrl';
+        'Check out PrimeBuild — Construction Calculator! 23 offline tools for concrete, bricks, steel rebar, roofing, stairs, and unit conversion.\n\n$playStoreUrl';
     try {
       final ok = await _channel.invokeMethod<bool>('shareText', {
         'subject': 'PrimeBuild — Construction Calculator',
@@ -76,7 +76,7 @@ class AppActionsService {
     required String message,
   }) async {
     final subject = 'PrimeBuild Feedback: $category';
-    final body = '$message\n\n---\nApp: PrimeBuild (v1.0.0)\nPackage: $packageId';
+    final body = '$message\n\n---\nApp: PrimeBuild (v1.1.0)\nPackage: $packageId';
     try {
       final ok = await _channel.invokeMethod<bool>('sendEmail', {
         'to': supportEmail,

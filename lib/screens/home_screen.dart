@@ -251,7 +251,8 @@ class _HomeScreenState extends State<HomeScreen> {
               child: TextField(
                 controller: _searchController,
                 decoration: InputDecoration(
-                  hintText: 'Search 22 tools (concrete, brick, rebar, roof...)',
+                  hintText:
+                      'Search ${ConstructionCalculators.all.length} tools (concrete, brick, rebar, roof...)',
                   prefixIcon: const Icon(Icons.search_rounded, size: 20),
                   suffixIcon: _searchQuery.isNotEmpty
                       ? IconButton(

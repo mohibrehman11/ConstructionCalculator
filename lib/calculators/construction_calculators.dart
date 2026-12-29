@@ -1312,6 +1312,54 @@ class ConstructionCalculators {
         );
       },
     ),
+    // 23. Square & Diagonal (3-4-5 Layout Check)
+    CalculatorSpec(
+      id: 'diagonal_square',
+      title: 'Square & Diagonal (3-4-5)',
+      subtitle: 'Corner squaring diagonal, tape-measure fractions, area & angle',
+      category: CalculatorCategory.geometry,
+      icon: Icons.straighten_rounded,
+      fields: const [
+        CalculatorField(key: 'length', label: 'Side A (Length)', unitMetric: 'm', unitImperial: 'ft', defaultMetric: 4, defaultImperial: 12),
+        CalculatorField(key: 'width', label: 'Side B (Width)', unitMetric: 'm', unitImperial: 'ft', defaultMetric: 3, defaultImperial: 9),
+      ],
+      calculate: (inputs, system) {
+        final aM = UnitHelper.lengthToMeters(_num(inputs, 'length'), system);
+        final bM = UnitHelper.lengthToMeters(_num(inputs, 'width'), system);
+        final diagM = math.sqrt(aM * aM + bM * bM);
+        final diagDisplay = system == UnitSystem.metric
+            ? diagM
+            : diagM / UnitHelper.metersPerFoot;
+        final angleDeg = (aM > 0 || bM > 0) ? math.atan2(bM, aM) * 180 / math.pi : 0.0;
+        final areaM2 = aM * bM;
+        final perimM = 2 * (aM + bM);
+        final diagMm = (diagM * 1000).round();
+        final diagFtIn = UnitHelper.inchesToFtInFrac(diagM / UnitHelper.metersPerFoot * 12.0);
+
+        return CalculationOutput(
+          primaryTitle: 'Exact Diagonal (90° Corner Check)',
+          primaryValue: UnitHelper.formatLength(diagM, system),
+          primarySubtitle: system == UnitSystem.metric
+              ? '$diagMm mm • Imperial: $diagFtIn'
+              : '${(diagM / UnitHelper.metersPerFoot).toStringAsFixed(3)} ft • Metric: ${diagM.toStringAsFixed(3)} m',
+          diagramType: 'diagonal',
+          diagramData: {
+            'a': _num(inputs, 'length'),
+            'b': _num(inputs, 'width'),
+            'd': diagDisplay,
+          },
+          metrics: [
+            ResultMetric(label: 'Corner Angle', value: '${angleDeg.toStringAsFixed(1)}°'),
+            ResultMetric(label: 'Enclosed Area', value: UnitHelper.formatArea(areaM2, system)),
+            ResultMetric(label: 'Perimeter', value: UnitHelper.formatLength(perimM, system)),
+            ResultMetric(label: 'Feet-Inch Exact', value: diagFtIn),
+          ],
+          notes: const [
+            'Measure diagonally corner-to-corner; matching this diagonal verifies a true 90° layout (3-4-5 rule).',
+          ],
+        );
+      },
+    ),
   ];
 
   static CalculatorSpec? byId(String id) {

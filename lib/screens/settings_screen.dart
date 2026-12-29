@@ -376,7 +376,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              'Construction Calculator • v1.0.0',
+                              'Construction Calculator • v1.1.0',
                               style: TextStyle(
                                 color: Colors.white.withValues(alpha: 0.78),
                                 fontSize: 12.5,

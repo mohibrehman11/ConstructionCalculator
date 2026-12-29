@@ -219,7 +219,7 @@ class _SplashScreenState extends State<SplashScreen>
                           ),
                           const SizedBox(height: 14),
                           Text(
-                            '22 Offline Engineering Tools',
+                            '23 Offline Engineering Tools',
                             style: TextStyle(
                               color: Colors.white.withValues(alpha: 0.52),
                               fontSize: 11.5,

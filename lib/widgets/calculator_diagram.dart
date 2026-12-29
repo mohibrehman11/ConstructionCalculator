@@ -132,6 +132,9 @@ class _BlueprintSchematicPainter extends CustomPainter {
       case 'tank':
         _drawTank(canvas, virtualSize, stroke, fill, fillDark);
         break;
+      case 'diagonal':
+        _drawDiagonal(canvas, virtualSize, stroke, fill, guide);
+        break;
     }
 
     canvas.restore();
@@ -320,6 +323,33 @@ class _BlueprintSchematicPainter extends CustomPainter {
     canvas.drawArc(botOval, 0, math.pi, false, stroke);
     _drawBadge(canvas, 'A ${(data['a'] ?? 0).toStringAsFixed(1)}', Offset(cx - 18, 98));
     _drawBadge(canvas, 'B ${(data['b'] ?? 0).toStringAsFixed(1)}', Offset(cx + 56, 48));
+  }
+
+  void _drawDiagonal(Canvas canvas, Size size, Paint stroke, Paint fill, Paint guide) {
+    final rect = Rect.fromCenter(center: Offset(size.width / 2 - 6, 54), width: 162, height: 68);
+    canvas.drawRect(rect, fill);
+    canvas.drawRect(rect, stroke);
+    // 90-degree square marker in bottom-left corner
+    const sq = 12.0;
+    canvas.drawLine(
+      Offset(rect.left + sq, rect.bottom),
+      Offset(rect.left + sq, rect.bottom - sq),
+      guide,
+    );
+    canvas.drawLine(
+      Offset(rect.left, rect.bottom - sq),
+      Offset(rect.left + sq, rect.bottom - sq),
+      guide,
+    );
+    // Diagonal line
+    final diagPaint = Paint()
+      ..color = accent
+      ..strokeWidth = 2.4
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(rect.bottomLeft, rect.topRight, diagPaint);
+    _drawBadge(canvas, 'A ${(data['a'] ?? 0).toStringAsFixed(1)}', Offset(rect.center.dx - 16, 94));
+    _drawBadge(canvas, 'B ${(data['b'] ?? 0).toStringAsFixed(1)}', Offset(rect.right + 8, 46));
+    _drawBadge(canvas, 'Diag ${(data['d'] ?? 0).toStringAsFixed(2)}', Offset(rect.left + 32, 10));
   }
 
   void _drawBadge(Canvas canvas, String text, Offset offset) {
