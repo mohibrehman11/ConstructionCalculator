@@ -8,6 +8,9 @@ class AppActionsService {
   static const String packageId = 'com.primebuild.constructioncalculator';
   static const String playStoreUrl =
       'https://play.google.com/store/apps/details?id=$packageId';
+  static const String developerName = 'Wishpool';
+  static const String developerUrl =
+      'https://play.google.com/store/apps/developer?id=$developerName';
   static const String supportEmail = 'support@primebuild.app';
 
   static Future<bool> shareApp() async {
@@ -34,6 +37,20 @@ class AppActionsService {
       // Fallback below
     }
     await Clipboard.setData(const ClipboardData(text: playStoreUrl));
+    return false;
+  }
+
+  static Future<bool> openMoreApps() async {
+    try {
+      final ok = await _channel.invokeMethod<bool>('openMoreApps', {
+        'developer': developerName,
+        'url': developerUrl,
+      });
+      if (ok == true) return true;
+    } catch (_) {
+      // Fallback below
+    }
+    await Clipboard.setData(const ClipboardData(text: developerUrl));
     return false;
   }
 

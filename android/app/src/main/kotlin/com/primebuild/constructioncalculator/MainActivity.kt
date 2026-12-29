@@ -57,6 +57,28 @@ class MainActivity : FlutterActivity() {
                         }
                     }
 
+                    "openMoreApps" -> {
+                        val developer = call.argument<String>("developer") ?: "Wishpool"
+                        val webUrl = call.argument<String>("url")
+                            ?: "https://play.google.com/store/apps/developer?id=${Uri.encode(developer)}"
+                        try {
+                            val marketIntent = Intent(
+                                Intent.ACTION_VIEW,
+                                Uri.parse("market://search?q=pub:${Uri.encode(developer)}")
+                            )
+                            startActivity(marketIntent)
+                            result.success(true)
+                        } catch (_: ActivityNotFoundException) {
+                            try {
+                                val webIntent = Intent(Intent.ACTION_VIEW, Uri.parse(webUrl))
+                                startActivity(webIntent)
+                                result.success(true)
+                            } catch (_: Exception) {
+                                result.success(false)
+                            }
+                        }
+                    }
+
                     "sendEmail" -> {
                         val to = call.argument<String>("to") ?: ""
                         val subject = call.argument<String>("subject") ?: ""

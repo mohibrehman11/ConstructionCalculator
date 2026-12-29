@@ -54,6 +54,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  Future<void> _handleMoreApps() async {
+    final launched = await AppActionsService.openMoreApps();
+    if (!mounted || launched) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Developer store link copied to clipboard'),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
   void _showRateUsDialog() {
     int selectedStars = 5;
     showDialog<void>(
@@ -492,6 +503,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     subtitle: const Text('Report a bug or request a new calculator'),
                     trailing: const Icon(Icons.chevron_right_rounded),
                     onTap: () => _showFeedbackSheet(),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.apps_rounded, color: Color(0xFFC85A2B)),
+                    title: const Text('More Apps', style: TextStyle(fontWeight: FontWeight.w600)),
+                    subtitle: const Text('Explore our other apps on Google Play'),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: _handleMoreApps,
                   ),
                 ],
               ),
