@@ -29,6 +29,23 @@ class AppActionsService {
     return false;
   }
 
+  static Future<bool> shareReport({
+    required String title,
+    required String body,
+  }) async {
+    try {
+      final ok = await _channel.invokeMethod<bool>('shareText', {
+        'subject': title,
+        'text': body,
+      });
+      if (ok == true) return true;
+    } catch (_) {
+      // Fallback below
+    }
+    await Clipboard.setData(ClipboardData(text: body));
+    return false;
+  }
+
   static Future<bool> openPlayStore() async {
     try {
       final ok = await _channel.invokeMethod<bool>('openStore');

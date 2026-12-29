@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/calculator_models.dart';
 import '../models/unit_system.dart';
+import '../services/app_actions_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/brand_widgets.dart';
 import '../widgets/calculator_diagram.dart';
@@ -121,18 +122,38 @@ class _CalculatorDetailScreenState extends State<CalculatorDetailScreen> {
     );
   }
 
-  void _copySummary() {
+  String _buildReportText() {
     final buf = StringBuffer()
-      ..writeln('${widget.spec.title} (${_unitSystem.label})')
+      ..writeln('PrimeBuild Estimate — ${widget.spec.title} (${_unitSystem.label})')
       ..writeln('${_output.primaryTitle}: ${_output.primaryValue}');
     if (_output.primarySubtitle != null) {
       buf.writeln(_output.primarySubtitle);
     }
-    buf.writeln('---');
-    for (final m in _output.metrics) {
-      buf.writeln('${m.label}: ${m.value}');
+    buf.writeln('');
+    buf.writeln('Inputs:');
+    for (final f in widget.spec.fields.where((f) => f.isVisible(_inputs))) {
+      if (f.isDropdown) {
+        final raw = _inputs[f.key]?.toString();
+        final opt = f.options?.where((o) => o.value == raw).firstOrNull;
+        buf.writeln('• ${f.labelFor(_inputs)}: ${opt?.label ?? raw}');
+      } else {
+        final val = (_inputs[f.key] as num?)?.toDouble() ?? 0.0;
+        final unit = f.unitFor(_unitSystem, currency: widget.currencySymbol);
+        final uStr = unit.isNotEmpty ? ' $unit' : '';
+        buf.writeln('• ${f.labelFor(_inputs)}: ${_formatFieldNumber(val, f.isInteger)}$uStr');
+      }
     }
-    Clipboard.setData(ClipboardData(text: buf.toString()));
+    buf.writeln('');
+    buf.writeln('Breakdown:');
+    for (final m in _output.metrics) {
+      final sub = m.subtitle != null ? ' (${m.subtitle})' : '';
+      buf.writeln('• ${m.label}: ${m.value}$sub');
+    }
+    return buf.toString().trim();
+  }
+
+  void _copySummary() {
+    Clipboard.setData(ClipboardData(text: _buildReportText()));
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('Estimate summary copied to clipboard'),
@@ -140,6 +161,32 @@ class _CalculatorDetailScreenState extends State<CalculatorDetailScreen> {
         duration: Duration(seconds: 2),
       ),
     );
+  }
+
+  Future<void> _shareSummary() async {
+    final launched = await AppActionsService.shareReport(
+      title: 'PrimeBuild — ${widget.spec.title}',
+      body: _buildReportText(),
+    );
+    if (!mounted || launched) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Estimate report copied to clipboard'),
+        behavior: SnackBarBehavior.floating,
+        duration: Duration(seconds: 2),
+      ),
+    );
+  }
+
+  bool get _hasZeroDimension {
+    const primaryKeys = {'length', 'width', 'span', 'totalRise', 'area', 'principal', 'a', 'dia', 'dim1'};
+    for (final f in widget.spec.fields.where((f) => !f.isDropdown && f.isVisible(_inputs))) {
+      if (primaryKeys.contains(f.key)) {
+        final v = (_inputs[f.key] as num?)?.toDouble() ?? 0.0;
+        if (v <= 0) return true;
+      }
+    }
+    return false;
   }
 
   @override
@@ -195,10 +242,14 @@ class _CalculatorDetailScreenState extends State<CalculatorDetailScreen> {
           ),
         ],
       ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
-          children: [
+      body: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onTap: () => FocusScope.of(context).unfocus(),
+        child: SafeArea(
+          child: ListView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+            children: [
             // Blueprint Hero Result Card
             Container(
               clipBehavior: Clip.antiAlias,
@@ -320,6 +371,11 @@ class _CalculatorDetailScreenState extends State<CalculatorDetailScreen> {
                             label: 'Copy',
                             onTap: _copySummary,
                           ),
+                          _HeroActionPill(
+                            icon: Icons.share_rounded,
+                            label: 'Share',
+                            onTap: _shareSummary,
+                          ),
                         ],
                       ),
                     ],
@@ -348,7 +404,32 @@ class _CalculatorDetailScreenState extends State<CalculatorDetailScreen> {
                 child: LayoutBuilder(
                   builder: (context, constraints) {
                     return Column(
-                      children: _buildCompactFieldWidgets(constraints.maxWidth),
+                      children: [
+                        ..._buildCompactFieldWidgets(constraints.maxWidth),
+                        if (_hasZeroDimension) ...[
+                          const SizedBox(height: 10),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                            decoration: BoxDecoration(
+                              color: cs.errorContainer.withValues(alpha: 0.45),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(Icons.warning_amber_rounded, size: 16, color: cs.error),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    'Enter positive dimensions above to compute an estimate.',
+                                    style: theme.textTheme.bodySmall?.copyWith(color: cs.error),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
                     );
                   },
                 ),
@@ -520,6 +601,7 @@ class _CalculatorDetailScreenState extends State<CalculatorDetailScreen> {
           ],
         ),
       ),
+      ),
     );
   }
 
@@ -534,7 +616,7 @@ class _CalculatorDetailScreenState extends State<CalculatorDetailScreen> {
       final f1 = fields[i];
 
       if (f1.isDropdown || !useTwoColumns) {
-        widgets.add(_buildSingleField(f1));
+        widgets.add(_buildSingleField(f1, isLast: i == fields.length - 1));
         i += 1;
       } else if (i + 1 < fields.length && !fields[i + 1].isDropdown) {
         final f2 = fields[i + 1];
@@ -542,22 +624,22 @@ class _CalculatorDetailScreenState extends State<CalculatorDetailScreen> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(child: _buildSingleField(f1)),
+              Expanded(child: _buildSingleField(f1, isLast: false)),
               const SizedBox(width: 10),
-              Expanded(child: _buildSingleField(f2)),
+              Expanded(child: _buildSingleField(f2, isLast: i + 1 == fields.length - 1)),
             ],
           ),
         );
         i += 2;
       } else {
-        widgets.add(_buildSingleField(f1));
+        widgets.add(_buildSingleField(f1, isLast: i == fields.length - 1));
         i += 1;
       }
     }
     return widgets;
   }
 
-  Widget _buildSingleField(CalculatorField field) {
+  Widget _buildSingleField(CalculatorField field, {bool isLast = false}) {
     if (field.isDropdown) {
       return DropdownButtonFormField<String>(
         initialValue: _inputs[field.key]?.toString(),
@@ -585,6 +667,12 @@ class _CalculatorDetailScreenState extends State<CalculatorDetailScreen> {
     return TextField(
       controller: _controllers[field.key],
       keyboardType: TextInputType.numberWithOptions(decimal: !field.isInteger),
+      textInputAction: isLast ? TextInputAction.done : TextInputAction.next,
+      inputFormatters: [
+        field.isInteger
+            ? FilteringTextInputFormatter.digitsOnly
+            : FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*')),
+      ],
       style: const TextStyle(
         fontSize: 15,
         fontWeight: FontWeight.w600,
