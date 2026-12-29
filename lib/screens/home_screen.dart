@@ -75,19 +75,37 @@ class _HomeScreenState extends State<HomeScreen> {
     widget.onToggleFavorite(id);
   }
 
-  void _openCalculator(CalculatorSpec spec) {
+  void _openCalculator(
+    CalculatorSpec spec, {
+    Map<String, dynamic>? initialInputs,
+    UnitSystem? overrideUnitSystem,
+    String? initialLabel,
+  }) {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => CalculatorDetailScreen(
           spec: spec,
-          unitSystem: widget.unitSystem,
+          unitSystem: overrideUnitSystem ?? widget.unitSystem,
           onUnitSystemChanged: widget.onUnitSystemChanged,
           currencySymbol: widget.currencySymbol,
           isFavorite: _favorites.contains(spec.id),
           onToggleFavorite: () => _toggleFavorite(spec.id),
           onSaveHistory: widget.onAddHistory,
+          initialInputs: initialInputs,
+          initialLabel: initialLabel,
         ),
       ),
+    );
+  }
+
+  void _openHistoryEntry(HistoryEntry entry) {
+    final spec = ConstructionCalculators.byId(entry.calculatorId);
+    if (spec == null) return;
+    _openCalculator(
+      spec,
+      initialInputs: entry.inputs.isEmpty ? null : entry.inputs,
+      overrideUnitSystem: entry.unitSystem,
+      initialLabel: entry.label,
     );
   }
 
@@ -104,6 +122,7 @@ class _HomeScreenState extends State<HomeScreen> {
           favorites: _favorites,
           history: _history,
           onOpenCalculator: _openCalculator,
+          onOpenHistoryEntry: _openHistoryEntry,
           onRemoveFavorite: _toggleFavorite,
           onRemoveHistoryAt: widget.onRemoveHistoryAt,
           onClearHistory: widget.onClearHistory,

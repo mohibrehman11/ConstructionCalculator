@@ -17,6 +17,8 @@ class CalculatorDetailScreen extends StatefulWidget {
     required this.isFavorite,
     required this.onToggleFavorite,
     required this.onSaveHistory,
+    this.initialInputs,
+    this.initialLabel,
   });
 
   final CalculatorSpec spec;
@@ -26,6 +28,8 @@ class CalculatorDetailScreen extends StatefulWidget {
   final bool isFavorite;
   final VoidCallback onToggleFavorite;
   final ValueChanged<HistoryEntry> onSaveHistory;
+  final Map<String, dynamic>? initialInputs;
+  final String? initialLabel;
 
   @override
   State<CalculatorDetailScreen> createState() => _CalculatorDetailScreenState();
@@ -43,11 +47,11 @@ class _CalculatorDetailScreenState extends State<CalculatorDetailScreen> {
     super.initState();
     _unitSystem = widget.unitSystem;
     _isFavorite = widget.isFavorite;
-    _initDefaults();
+    _initDefaults(savedInputs: widget.initialInputs);
     _recalculate();
   }
 
-  void _initDefaults() {
+  void _initDefaults({Map<String, dynamic>? savedInputs}) {
     for (final c in _controllers.values) {
       c.dispose();
     }
@@ -55,15 +59,21 @@ class _CalculatorDetailScreenState extends State<CalculatorDetailScreen> {
     _inputs.clear();
 
     for (final field in widget.spec.fields) {
+      final restored = savedInputs?[field.key];
       if (field.isDropdown) {
-        _inputs[field.key] = field.defaultOption ?? field.options!.first.value;
+        final fallback = field.defaultOption ?? field.options!.first.value;
+        final valid = restored != null &&
+            field.options!.any((o) => o.value == restored.toString());
+        _inputs[field.key] = valid ? restored.toString() : fallback;
       } else {
-        final def = field.defaultFor(_unitSystem);
-        final text = field.isInteger
-            ? def.round().toString()
-            : (def == def.roundToDouble() ? def.toStringAsFixed(0) : def.toString());
-        _inputs[field.key] = def;
-        _controllers[field.key] = TextEditingController(text: text);
+        final val = restored is num
+            ? restored.toDouble()
+            : (restored is String ? double.tryParse(restored) : null) ??
+                field.defaultFor(_unitSystem);
+        _inputs[field.key] = val;
+        _controllers[field.key] = TextEditingController(
+          text: _formatFieldNumber(val, field.isInteger),
+        );
       }
     }
   }
@@ -102,7 +112,55 @@ class _CalculatorDetailScreenState extends State<CalculatorDetailScreen> {
     widget.onUnitSystemChanged(next);
   }
 
-  void _saveToHistory() {
+  Future<void> _saveToHistory() async {
+    final labelCtrl = TextEditingController(text: widget.initialLabel ?? '');
+    final chosenLabel = await showDialog<String?>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Save Estimate'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '${widget.spec.title}: ${_output.primaryValue}',
+              style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: labelCtrl,
+              autofocus: true,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(
+                labelText: 'Project / Room Name (optional)',
+                hintText: 'e.g. Garage Slab, Master Bedroom',
+              ),
+              onSubmitted: (v) => Navigator.of(ctx).pop(v.trim()),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(null),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(labelCtrl.text.trim()),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    labelCtrl.dispose();
+    if (chosenLabel == null || !mounted) return;
+
+    final savedInputs = <String, dynamic>{};
+    for (final f in widget.spec.fields) {
+      if (_inputs.containsKey(f.key)) {
+        savedInputs[f.key] = _inputs[f.key];
+      }
+    }
+
     widget.onSaveHistory(
       HistoryEntry(
         timestamp: DateTime.now(),
@@ -111,13 +169,19 @@ class _CalculatorDetailScreenState extends State<CalculatorDetailScreen> {
         primaryTitle: _output.primaryTitle,
         primaryValue: _output.primaryValue,
         unitSystem: _unitSystem,
+        label: chosenLabel.isEmpty ? null : chosenLabel,
+        inputs: savedInputs,
       ),
     );
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Saved to Workspace history'),
+      SnackBar(
+        content: Text(
+          chosenLabel.isEmpty
+              ? 'Saved to Workspace history'
+              : 'Saved "$chosenLabel" to Workspace',
+        ),
         behavior: SnackBarBehavior.floating,
-        duration: Duration(seconds: 2),
+        duration: const Duration(seconds: 2),
       ),
     );
   }

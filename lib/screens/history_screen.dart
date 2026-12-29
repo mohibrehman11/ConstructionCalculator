@@ -9,6 +9,7 @@ class HistoryScreen extends StatefulWidget {
     required this.favorites,
     required this.history,
     required this.onOpenCalculator,
+    required this.onOpenHistoryEntry,
     required this.onRemoveFavorite,
     required this.onRemoveHistoryAt,
     required this.onClearHistory,
@@ -17,6 +18,7 @@ class HistoryScreen extends StatefulWidget {
   final Set<String> favorites;
   final List<HistoryEntry> history;
   final ValueChanged<CalculatorSpec> onOpenCalculator;
+  final ValueChanged<HistoryEntry> onOpenHistoryEntry;
   final ValueChanged<String> onRemoveFavorite;
   final ValueChanged<int> onRemoveHistoryAt;
   final VoidCallback onClearHistory;
@@ -244,13 +246,17 @@ class _HistoryScreenState extends State<HistoryScreen> {
                               ),
                             ),
                             title: Text(
-                              entry.calculatorTitle,
+                              entry.label != null && entry.label!.isNotEmpty
+                                  ? entry.label!
+                                  : entry.calculatorTitle,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(fontWeight: FontWeight.w700),
                             ),
                             subtitle: Text(
-                              '${entry.primaryTitle} • ${entry.unitSystem.label} • $hh:$mm',
+                              entry.label != null && entry.label!.isNotEmpty
+                                  ? '${entry.calculatorTitle} • ${entry.unitSystem.label} • $hh:$mm'
+                                  : '${entry.primaryTitle} • ${entry.unitSystem.label} • $hh:$mm',
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -292,7 +298,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                 ),
                               ],
                             ),
-                            onTap: spec == null ? null : () => widget.onOpenCalculator(spec),
+                            onTap: spec == null
+                                ? null
+                                : () => widget.onOpenHistoryEntry(entry),
                           ),
                         ),
                       ],
