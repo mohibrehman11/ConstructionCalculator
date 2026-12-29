@@ -6,6 +6,7 @@ import android.net.Uri
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.io.File
 
 class MainActivity : FlutterActivity() {
     companion object {
@@ -91,6 +92,30 @@ class MainActivity : FlutterActivity() {
                         val emailIntent = Intent(Intent.ACTION_SENDTO, uri)
                         try {
                             startActivity(Intent.createChooser(emailIntent, "Send Feedback"))
+                            result.success(true)
+                        } catch (_: Exception) {
+                            result.success(false)
+                        }
+                    }
+
+                    "readStorage" -> {
+                        try {
+                            val file = File(filesDir, "primebuild_state.json")
+                            if (file.exists()) {
+                                result.success(file.readText(Charsets.UTF_8))
+                            } else {
+                                result.success(null)
+                            }
+                        } catch (_: Exception) {
+                            result.success(null)
+                        }
+                    }
+
+                    "writeStorage" -> {
+                        val content = call.argument<String>("content") ?: ""
+                        try {
+                            val file = File(filesDir, "primebuild_state.json")
+                            file.writeText(content, Charsets.UTF_8)
                             result.success(true)
                         } catch (_: Exception) {
                             result.success(false)

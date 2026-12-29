@@ -136,6 +136,8 @@ class HistoryEntry {
     required this.primaryTitle,
     required this.primaryValue,
     required this.unitSystem,
+    this.label,
+    this.inputs = const {},
   });
 
   final DateTime timestamp;
@@ -144,4 +146,49 @@ class HistoryEntry {
   final String primaryTitle;
   final String primaryValue;
   final UnitSystem unitSystem;
+  final String? label;
+  final Map<String, dynamic> inputs;
+
+  Map<String, dynamic> toJson() => {
+        'timestamp': timestamp.toIso8601String(),
+        'calculatorId': calculatorId,
+        'calculatorTitle': calculatorTitle,
+        'primaryTitle': primaryTitle,
+        'primaryValue': primaryValue,
+        'unitSystem': unitSystem.name,
+        if (label != null && label!.isNotEmpty) 'label': label,
+        'inputs': inputs,
+      };
+
+  static HistoryEntry? tryFromJson(Map<String, dynamic> json) {
+    try {
+      final ts = DateTime.tryParse(json['timestamp']?.toString() ?? '');
+      final id = json['calculatorId']?.toString();
+      final title = json['calculatorTitle']?.toString();
+      final pTitle = json['primaryTitle']?.toString();
+      final pVal = json['primaryValue']?.toString();
+      if (ts == null || id == null || title == null || pTitle == null || pVal == null) {
+        return null;
+      }
+      final unit = json['unitSystem']?.toString() == UnitSystem.imperial.name
+          ? UnitSystem.imperial
+          : UnitSystem.metric;
+      final rawInputs = json['inputs'];
+      final parsedInputs = rawInputs is Map
+          ? Map<String, dynamic>.from(rawInputs)
+          : <String, dynamic>{};
+      return HistoryEntry(
+        timestamp: ts,
+        calculatorId: id,
+        calculatorTitle: title,
+        primaryTitle: pTitle,
+        primaryValue: pVal,
+        unitSystem: unit,
+        label: json['label']?.toString(),
+        inputs: parsedInputs,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
 }

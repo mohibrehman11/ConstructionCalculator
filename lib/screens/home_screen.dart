@@ -17,12 +17,28 @@ class HomeScreen extends StatefulWidget {
     required this.onUnitSystemChanged,
     required this.isDarkMode,
     required this.onToggleTheme,
+    required this.currencySymbol,
+    required this.onCurrencyChanged,
+    required this.favorites,
+    required this.onToggleFavorite,
+    required this.history,
+    required this.onAddHistory,
+    required this.onRemoveHistoryAt,
+    required this.onClearHistory,
   });
 
   final UnitSystem unitSystem;
   final ValueChanged<UnitSystem> onUnitSystemChanged;
   final bool isDarkMode;
   final VoidCallback onToggleTheme;
+  final String currencySymbol;
+  final ValueChanged<String> onCurrencyChanged;
+  final Set<String> favorites;
+  final ValueChanged<String> onToggleFavorite;
+  final List<HistoryEntry> history;
+  final ValueChanged<HistoryEntry> onAddHistory;
+  final ValueChanged<int> onRemoveHistoryAt;
+  final VoidCallback onClearHistory;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -32,8 +48,9 @@ class _HomeScreenState extends State<HomeScreen> {
   CalculatorCategory? _selectedCategory;
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
-  final Set<String> _favorites = {'concrete_slab', 'brick_wall', 'rebar_weight', 'roof_pitch'};
-  final List<HistoryEntry> _history = [];
+
+  Set<String> get _favorites => widget.favorites;
+  List<HistoryEntry> get _history => widget.history;
 
   @override
   void dispose() {
@@ -55,11 +72,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _toggleFavorite(String id) {
-    setState(() {
-      if (!_favorites.remove(id)) {
-        _favorites.add(id);
-      }
-    });
+    widget.onToggleFavorite(id);
   }
 
   void _openCalculator(CalculatorSpec spec) {
@@ -71,9 +84,7 @@ class _HomeScreenState extends State<HomeScreen> {
           onUnitSystemChanged: widget.onUnitSystemChanged,
           isFavorite: _favorites.contains(spec.id),
           onToggleFavorite: () => _toggleFavorite(spec.id),
-          onSaveHistory: (entry) {
-            setState(() => _history.insert(0, entry));
-          },
+          onSaveHistory: widget.onAddHistory,
         ),
       ),
     );
@@ -93,8 +104,8 @@ class _HomeScreenState extends State<HomeScreen> {
           history: _history,
           onOpenCalculator: _openCalculator,
           onRemoveFavorite: _toggleFavorite,
-          onRemoveHistoryAt: (index) => setState(() => _history.removeAt(index)),
-          onClearHistory: () => setState(() => _history.clear()),
+          onRemoveHistoryAt: widget.onRemoveHistoryAt,
+          onClearHistory: widget.onClearHistory,
         ),
       ),
     );
@@ -111,7 +122,7 @@ class _HomeScreenState extends State<HomeScreen> {
           pinnedCount: _favorites.length,
           savedCount: _history.length,
           onOpenSaved: _openSavedWorkspace,
-          onClearHistory: () => setState(() => _history.clear()),
+          onClearHistory: widget.onClearHistory,
         ),
       ),
     );

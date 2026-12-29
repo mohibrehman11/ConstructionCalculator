@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'models/calculator_models.dart';
 import 'models/unit_system.dart';
 import 'screens/home_screen.dart';
 import 'screens/splash_screen.dart';
+import 'services/local_storage_service.dart';
 import 'theme/app_theme.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
   runApp(const PrimeBuildApp());
 }
 
@@ -18,7 +21,82 @@ class PrimeBuildApp extends StatefulWidget {
 class _PrimeBuildAppState extends State<PrimeBuildApp> {
   UnitSystem _unitSystem = UnitSystem.metric;
   ThemeMode _themeMode = ThemeMode.light;
+  String _currencySymbol = '\$';
+  Set<String> _favorites = Set<String>.from(AppPersistedState.defaultFavorites);
+  List<HistoryEntry> _history = [];
   bool _showSplash = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSavedState();
+  }
+
+  Future<void> _loadSavedState() async {
+    final saved = await LocalStorageService.load();
+    if (!mounted) return;
+    setState(() {
+      _unitSystem = saved.unitSystem;
+      _themeMode = saved.isDarkMode ? ThemeMode.dark : ThemeMode.light;
+      _currencySymbol = saved.currencySymbol;
+      _favorites = Set<String>.from(saved.favorites);
+      _history = List<HistoryEntry>.from(saved.history);
+    });
+  }
+
+  void _persist() {
+    LocalStorageService.save(
+      AppPersistedState(
+        unitSystem: _unitSystem,
+        isDarkMode: _themeMode == ThemeMode.dark,
+        currencySymbol: _currencySymbol,
+        favorites: _favorites,
+        history: _history,
+      ),
+    );
+  }
+
+  void _setUnitSystem(UnitSystem next) {
+    setState(() => _unitSystem = next);
+    _persist();
+  }
+
+  void _toggleTheme() {
+    setState(() {
+      _themeMode = _themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
+    });
+    _persist();
+  }
+
+  void _setCurrency(String symbol) {
+    setState(() => _currencySymbol = symbol);
+    _persist();
+  }
+
+  void _toggleFavorite(String id) {
+    setState(() {
+      if (!_favorites.remove(id)) {
+        _favorites.add(id);
+      }
+    });
+    _persist();
+  }
+
+  void _addHistory(HistoryEntry entry) {
+    setState(() => _history.insert(0, entry));
+    _persist();
+  }
+
+  void _removeHistoryAt(int index) {
+    if (index < 0 || index >= _history.length) return;
+    setState(() => _history.removeAt(index));
+    _persist();
+  }
+
+  void _clearHistory() {
+    setState(() => _history.clear());
+    _persist();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -40,12 +118,17 @@ class _PrimeBuildAppState extends State<PrimeBuildApp> {
             : HomeScreen(
                 key: const ValueKey('home'),
                 unitSystem: _unitSystem,
-                onUnitSystemChanged: (u) => setState(() => _unitSystem = u),
+                onUnitSystemChanged: _setUnitSystem,
                 isDarkMode: _themeMode == ThemeMode.dark,
-                onToggleTheme: () => setState(() {
-                  _themeMode =
-                      _themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
-                }),
+                onToggleTheme: _toggleTheme,
+                currencySymbol: _currencySymbol,
+                onCurrencyChanged: _setCurrency,
+                favorites: _favorites,
+                onToggleFavorite: _toggleFavorite,
+                history: _history,
+                onAddHistory: _addHistory,
+                onRemoveHistoryAt: _removeHistoryAt,
+                onClearHistory: _clearHistory,
               ),
       ),
     );
