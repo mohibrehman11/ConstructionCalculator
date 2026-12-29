@@ -126,8 +126,8 @@ class ConstructionCalculators {
       subtitle: 'Round or rectangular concrete columns, piers & mix materials',
       category: CalculatorCategory.concrete,
       icon: Icons.view_column_rounded,
-      fields: const [
-        CalculatorField(
+      fields: [
+        const CalculatorField(
           key: 'shape',
           label: 'Column Shape',
           defaultOption: 'round',
@@ -136,11 +136,28 @@ class ConstructionCalculators {
             CalculatorOption(value: 'rect', label: 'Rectangular / Square'),
           ],
         ),
-        CalculatorField(key: 'dim1', label: 'Diameter / Width', unitMetric: 'mm', unitImperial: 'in', defaultMetric: 300, defaultImperial: 12),
-        CalculatorField(key: 'dim2', label: 'Depth (Rect only)', unitMetric: 'mm', unitImperial: 'in', defaultMetric: 300, defaultImperial: 12),
-        CalculatorField(key: 'height', label: 'Column Height', unitMetric: 'm', unitImperial: 'ft', defaultMetric: 3.0, defaultImperial: 10),
-        CalculatorField(key: 'count', label: 'No. of Columns', defaultMetric: 6, defaultImperial: 6, isInteger: true),
         CalculatorField(
+          key: 'dim1',
+          label: 'Diameter',
+          unitMetric: 'mm',
+          unitImperial: 'in',
+          defaultMetric: 300,
+          defaultImperial: 12,
+          dynamicLabel: (inputs) =>
+              inputs['shape'] == 'rect' ? 'Column Width' : 'Column Diameter',
+        ),
+        CalculatorField(
+          key: 'dim2',
+          label: 'Column Depth',
+          unitMetric: 'mm',
+          unitImperial: 'in',
+          defaultMetric: 300,
+          defaultImperial: 12,
+          visibleWhen: (inputs) => inputs['shape'] == 'rect',
+        ),
+        const CalculatorField(key: 'height', label: 'Column Height', unitMetric: 'm', unitImperial: 'ft', defaultMetric: 3.0, defaultImperial: 10),
+        const CalculatorField(key: 'count', label: 'No. of Columns', defaultMetric: 6, defaultImperial: 6, isInteger: true),
+        const CalculatorField(
           key: 'grade',
           label: 'Concrete Grade',
           defaultOption: 'M20',
@@ -601,8 +618,8 @@ class ConstructionCalculators {
       subtitle: 'Weight of Round, Square, Flat Bar, Hollow Pipe & Angle',
       category: CalculatorCategory.steel,
       icon: Icons.architecture_rounded,
-      fields: const [
-        CalculatorField(
+      fields: [
+        const CalculatorField(
           key: 'shape',
           label: 'Section Type',
           defaultOption: 'pipe',
@@ -613,10 +630,40 @@ class ConstructionCalculators {
             CalculatorOption(value: 'pipe', label: 'Round Pipe / Tube'),
           ],
         ),
-        CalculatorField(key: 'a', label: 'Outer Dia / Width', unitMetric: 'mm', unitImperial: 'in', defaultMetric: 60, defaultImperial: 2.5),
-        CalculatorField(key: 'b', label: 'Wall Thk / Height', unitMetric: 'mm', unitImperial: 'in', defaultMetric: 4, defaultImperial: 0.25),
-        CalculatorField(key: 'length', label: 'Total Length', unitMetric: 'm', unitImperial: 'ft', defaultMetric: 6, defaultImperial: 20),
-        CalculatorField(key: 'qty', label: 'Pieces', defaultMetric: 5, defaultImperial: 5, isInteger: true),
+        CalculatorField(
+          key: 'a',
+          label: 'Outer Dia / Width',
+          unitMetric: 'mm',
+          unitImperial: 'in',
+          defaultMetric: 60,
+          defaultImperial: 2.5,
+          dynamicLabel: (inputs) {
+            switch (inputs['shape']) {
+              case 'round':
+                return 'Bar Diameter';
+              case 'square':
+                return 'Side Width';
+              case 'flat':
+                return 'Flat Width';
+              default:
+                return 'Outer Diameter';
+            }
+          },
+        ),
+        CalculatorField(
+          key: 'b',
+          label: 'Wall Thickness',
+          unitMetric: 'mm',
+          unitImperial: 'in',
+          defaultMetric: 4,
+          defaultImperial: 0.25,
+          visibleWhen: (inputs) =>
+              inputs['shape'] == 'flat' || inputs['shape'] == 'pipe' || inputs['shape'] == null,
+          dynamicLabel: (inputs) =>
+              inputs['shape'] == 'flat' ? 'Bar Thickness' : 'Wall Thickness',
+        ),
+        const CalculatorField(key: 'length', label: 'Total Length', unitMetric: 'm', unitImperial: 'ft', defaultMetric: 6, defaultImperial: 20),
+        const CalculatorField(key: 'qty', label: 'Pieces', defaultMetric: 5, defaultImperial: 5, isInteger: true),
       ],
       calculate: (inputs, system) {
         final shape = _str(inputs, 'shape', 'pipe');
@@ -983,21 +1030,66 @@ class ConstructionCalculators {
       subtitle: 'Rectangle, Triangle, Circle & Trapezoid in m², ft², Acres',
       category: CalculatorCategory.geometry,
       icon: Icons.square_foot_rounded,
-      fields: const [
-        CalculatorField(
+      fields: [
+        const CalculatorField(
           key: 'shape',
           label: 'Shape',
           defaultOption: 'rect',
           options: [
             CalculatorOption(value: 'rect', label: 'Rectangle / Square'),
             CalculatorOption(value: 'triangle', label: 'Triangle (Base × Height)'),
-            CalculatorOption(value: 'circle', label: 'Circle (Dim A = Radius)'),
-            CalculatorOption(value: 'trap', label: 'Trapezoid (A, B, Height C)'),
+            CalculatorOption(value: 'circle', label: 'Circle'),
+            CalculatorOption(value: 'trap', label: 'Trapezoid'),
           ],
         ),
-        CalculatorField(key: 'a', label: 'Dimension A (L / Base / R)', unitMetric: 'm', unitImperial: 'ft', defaultMetric: 15, defaultImperial: 50),
-        CalculatorField(key: 'b', label: 'Dimension B (W / Height / Top)', unitMetric: 'm', unitImperial: 'ft', defaultMetric: 10, defaultImperial: 30),
-        CalculatorField(key: 'c', label: 'Height C (Trapezoid)', unitMetric: 'm', unitImperial: 'ft', defaultMetric: 8, defaultImperial: 25),
+        CalculatorField(
+          key: 'a',
+          label: 'Length',
+          unitMetric: 'm',
+          unitImperial: 'ft',
+          defaultMetric: 15,
+          defaultImperial: 50,
+          dynamicLabel: (inputs) {
+            switch (inputs['shape']) {
+              case 'circle':
+                return 'Radius';
+              case 'triangle':
+                return 'Base';
+              case 'trap':
+                return 'Bottom Side (A)';
+              default:
+                return 'Length';
+            }
+          },
+        ),
+        CalculatorField(
+          key: 'b',
+          label: 'Width',
+          unitMetric: 'm',
+          unitImperial: 'ft',
+          defaultMetric: 10,
+          defaultImperial: 30,
+          visibleWhen: (inputs) => inputs['shape'] != 'circle',
+          dynamicLabel: (inputs) {
+            switch (inputs['shape']) {
+              case 'triangle':
+                return 'Height';
+              case 'trap':
+                return 'Top Side (B)';
+              default:
+                return 'Width';
+            }
+          },
+        ),
+        CalculatorField(
+          key: 'c',
+          label: 'Height',
+          unitMetric: 'm',
+          unitImperial: 'ft',
+          defaultMetric: 8,
+          defaultImperial: 25,
+          visibleWhen: (inputs) => inputs['shape'] == 'trap',
+        ),
       ],
       calculate: (inputs, system) {
         final shape = _str(inputs, 'shape', 'rect');
@@ -1049,20 +1141,44 @@ class ConstructionCalculators {
       subtitle: 'Rectangular, Cylindrical & Cone volume + water capacity',
       category: CalculatorCategory.geometry,
       icon: Icons.water_drop_rounded,
-      fields: const [
-        CalculatorField(
+      fields: [
+        const CalculatorField(
           key: 'shape',
           label: '3D Shape',
           defaultOption: 'cyl',
           options: [
             CalculatorOption(value: 'rect', label: 'Rectangular Tank / Sump'),
-            CalculatorOption(value: 'cyl', label: 'Cylindrical Tank (A=Dia, B=Ht)'),
-            CalculatorOption(value: 'cone', label: 'Cone / Pile (A=Dia, B=Ht)'),
+            CalculatorOption(value: 'cyl', label: 'Cylindrical Tank'),
+            CalculatorOption(value: 'cone', label: 'Cone / Aggregate Pile'),
           ],
         ),
-        CalculatorField(key: 'a', label: 'Length / Diameter (A)', unitMetric: 'm', unitImperial: 'ft', defaultMetric: 2.5, defaultImperial: 8),
-        CalculatorField(key: 'b', label: 'Width / Height (B)', unitMetric: 'm', unitImperial: 'ft', defaultMetric: 3.0, defaultImperial: 10),
-        CalculatorField(key: 'c', label: 'Depth / Height (Rect C)', unitMetric: 'm', unitImperial: 'ft', defaultMetric: 2.0, defaultImperial: 6),
+        CalculatorField(
+          key: 'a',
+          label: 'Diameter',
+          unitMetric: 'm',
+          unitImperial: 'ft',
+          defaultMetric: 2.5,
+          defaultImperial: 8,
+          dynamicLabel: (inputs) => inputs['shape'] == 'rect' ? 'Tank Length' : 'Diameter',
+        ),
+        CalculatorField(
+          key: 'b',
+          label: 'Height',
+          unitMetric: 'm',
+          unitImperial: 'ft',
+          defaultMetric: 3.0,
+          defaultImperial: 10,
+          dynamicLabel: (inputs) => inputs['shape'] == 'rect' ? 'Tank Width' : 'Height',
+        ),
+        CalculatorField(
+          key: 'c',
+          label: 'Tank Depth',
+          unitMetric: 'm',
+          unitImperial: 'ft',
+          defaultMetric: 2.0,
+          defaultImperial: 6,
+          visibleWhen: (inputs) => inputs['shape'] == 'rect',
+        ),
       ],
       calculate: (inputs, system) {
         final shape = _str(inputs, 'shape', 'cyl');

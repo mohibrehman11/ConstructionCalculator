@@ -34,6 +34,8 @@ class CalculatorField {
     this.options,
     this.defaultOption,
     this.isInteger = false,
+    this.visibleWhen,
+    this.dynamicLabel,
   });
 
   final String key;
@@ -45,8 +47,16 @@ class CalculatorField {
   final List<CalculatorOption>? options;
   final String? defaultOption;
   final bool isInteger;
+  final bool Function(Map<String, dynamic> inputs)? visibleWhen;
+  final String Function(Map<String, dynamic> inputs)? dynamicLabel;
 
   bool get isDropdown => options != null && options!.isNotEmpty;
+
+  bool isVisible(Map<String, dynamic> inputs) =>
+      visibleWhen == null ? true : visibleWhen!(inputs);
+
+  String labelFor(Map<String, dynamic> inputs) =>
+      dynamicLabel == null ? label : dynamicLabel!(inputs);
 
   String unitFor(UnitSystem system, {String currency = '\$'}) {
     final raw = system == UnitSystem.metric ? unitMetric : unitImperial;
@@ -55,6 +65,36 @@ class CalculatorField {
 
   double defaultFor(UnitSystem system) =>
       system == UnitSystem.metric ? defaultMetric : defaultImperial;
+
+  double convertValue(double value, UnitSystem from, UnitSystem to) {
+    if (from == to || unitMetric == unitImperial) return value;
+    final toImperial = to == UnitSystem.imperial;
+    if (unitMetric == 'm' && unitImperial == 'ft') {
+      return toImperial ? value / UnitHelper.metersPerFoot : value * UnitHelper.metersPerFoot;
+    }
+    if (unitMetric == 'mm' && unitImperial == 'in') {
+      return toImperial ? value / UnitHelper.mmPerInch : value * UnitHelper.mmPerInch;
+    }
+    if (unitMetric == 'm' && unitImperial == 'in') {
+      return toImperial ? value / 0.0254 : value * 0.0254;
+    }
+    if (unitMetric == 'm²' && unitImperial == 'ft²') {
+      return toImperial
+          ? value / UnitHelper.sqMetersPerSqFoot
+          : value * UnitHelper.sqMetersPerSqFoot;
+    }
+    if (unitMetric == 'm³' && unitImperial == 'yd³') {
+      return toImperial
+          ? value / UnitHelper.cubicMetersPerCubicYard
+          : value * UnitHelper.cubicMetersPerCubicYard;
+    }
+    if (unitMetric == '\$/m²' && unitImperial == '\$/ft²') {
+      return toImperial
+          ? value * UnitHelper.sqMetersPerSqFoot
+          : value / UnitHelper.sqMetersPerSqFoot;
+    }
+    return value;
+  }
 }
 
 class ResultMetric {

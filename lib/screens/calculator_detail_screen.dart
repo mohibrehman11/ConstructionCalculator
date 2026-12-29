@@ -72,11 +72,30 @@ class _CalculatorDetailScreenState extends State<CalculatorDetailScreen> {
     _output = widget.spec.calculate(_inputs, _unitSystem);
   }
 
+  String _formatFieldNumber(double value, bool isInteger) {
+    if (isInteger) return value.round().toString();
+    if ((value - value.roundToDouble()).abs() < 0.005) {
+      return value.round().toString();
+    }
+    final fixed = value.toStringAsFixed(2);
+    return fixed.replaceFirst(RegExp(r'\.?0+$'), '');
+  }
+
   void _switchUnitSystem(UnitSystem next) {
     if (next == _unitSystem) return;
+    final prev = _unitSystem;
     setState(() {
       _unitSystem = next;
-      _initDefaults();
+      for (final field in widget.spec.fields) {
+        if (field.isDropdown) continue;
+        final cur = (_inputs[field.key] as num?)?.toDouble() ?? field.defaultFor(prev);
+        final converted = field.convertValue(cur, prev, next);
+        _inputs[field.key] = converted;
+        final ctrl = _controllers[field.key];
+        if (ctrl != null) {
+          ctrl.text = _formatFieldNumber(converted, field.isInteger);
+        }
+      }
       _recalculate();
     });
     widget.onUnitSystemChanged(next);
@@ -506,7 +525,7 @@ class _CalculatorDetailScreenState extends State<CalculatorDetailScreen> {
 
   List<Widget> _buildCompactFieldWidgets(double availableWidth) {
     final widgets = <Widget>[];
-    final fields = widget.spec.fields;
+    final fields = widget.spec.fields.where((f) => f.isVisible(_inputs)).toList();
     final useTwoColumns = availableWidth >= 300;
     int i = 0;
 
@@ -543,7 +562,7 @@ class _CalculatorDetailScreenState extends State<CalculatorDetailScreen> {
       return DropdownButtonFormField<String>(
         initialValue: _inputs[field.key]?.toString(),
         isExpanded: true,
-        decoration: InputDecoration(labelText: field.label),
+        decoration: InputDecoration(labelText: field.labelFor(_inputs)),
         items: field.options!
             .map(
               (opt) => DropdownMenuItem(
@@ -572,7 +591,7 @@ class _CalculatorDetailScreenState extends State<CalculatorDetailScreen> {
         fontFeatures: [FontFeature.tabularFigures()],
       ),
       decoration: InputDecoration(
-        labelText: field.label,
+        labelText: field.labelFor(_inputs),
         suffixText: unit.isNotEmpty ? unit : null,
       ),
       onChanged: (text) {
