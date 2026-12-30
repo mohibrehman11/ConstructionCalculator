@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../calculators/construction_calculators.dart';
 import '../models/calculator_models.dart';
+import '../models/currency_catalog.dart';
 import '../models/unit_system.dart';
 import '../theme/app_theme.dart';
 import '../widgets/brand_widgets.dart';
@@ -17,8 +18,9 @@ class HomeScreen extends StatefulWidget {
     required this.onUnitSystemChanged,
     required this.isDarkMode,
     required this.onToggleTheme,
-    required this.currencySymbol,
+    required this.currency,
     required this.onCurrencyChanged,
+    required this.onResetCurrencyToDevice,
     required this.favorites,
     required this.onToggleFavorite,
     required this.history,
@@ -31,8 +33,9 @@ class HomeScreen extends StatefulWidget {
   final ValueChanged<UnitSystem> onUnitSystemChanged;
   final bool isDarkMode;
   final VoidCallback onToggleTheme;
-  final String currencySymbol;
-  final ValueChanged<String> onCurrencyChanged;
+  final CurrencyInfo currency;
+  final ValueChanged<CurrencyInfo> onCurrencyChanged;
+  final Future<CurrencyInfo> Function() onResetCurrencyToDevice;
   final Set<String> favorites;
   final ValueChanged<String> onToggleFavorite;
   final List<HistoryEntry> history;
@@ -87,7 +90,7 @@ class _HomeScreenState extends State<HomeScreen> {
           spec: spec,
           unitSystem: overrideUnitSystem ?? widget.unitSystem,
           onUnitSystemChanged: widget.onUnitSystemChanged,
-          currencySymbol: widget.currencySymbol,
+          currencySymbol: widget.currency.symbol,
           isFavorite: _favorites.contains(spec.id),
           onToggleFavorite: () => _toggleFavorite(spec.id),
           onSaveHistory: widget.onAddHistory,
@@ -139,8 +142,9 @@ class _HomeScreenState extends State<HomeScreen> {
           onUnitSystemChanged: widget.onUnitSystemChanged,
           isDarkMode: widget.isDarkMode,
           onToggleTheme: widget.onToggleTheme,
-          currencySymbol: widget.currencySymbol,
+          currency: widget.currency,
           onCurrencyChanged: widget.onCurrencyChanged,
+          onResetCurrencyToDevice: widget.onResetCurrencyToDevice,
           pinnedCount: _favorites.length,
           savedCount: _history.length,
           onOpenSaved: _openSavedWorkspace,

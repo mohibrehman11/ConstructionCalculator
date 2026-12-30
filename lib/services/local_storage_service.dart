@@ -1,13 +1,17 @@
 import 'dart:convert';
+import 'dart:ui' show PlatformDispatcher;
 import 'package:flutter/services.dart';
 import '../models/calculator_models.dart';
+import '../models/currency_catalog.dart';
 import '../models/unit_system.dart';
 
 class AppPersistedState {
   const AppPersistedState({
     required this.unitSystem,
     required this.isDarkMode,
+    required this.currencyCode,
     required this.currencySymbol,
+    required this.hasUserCurrency,
     required this.favorites,
     required this.history,
   });
@@ -22,21 +26,32 @@ class AppPersistedState {
   factory AppPersistedState.defaults() => const AppPersistedState(
         unitSystem: UnitSystem.metric,
         isDarkMode: false,
+        currencyCode: 'USD',
         currencySymbol: '\$',
+        hasUserCurrency: false,
         favorites: defaultFavorites,
         history: [],
       );
 
   final UnitSystem unitSystem;
   final bool isDarkMode;
+  final String currencyCode;
   final String currencySymbol;
+  final bool hasUserCurrency;
   final Set<String> favorites;
   final List<HistoryEntry> history;
+
+  CurrencyInfo get currency => CurrencyCatalog.byCodeOrSymbol(
+        code: currencyCode,
+        symbol: currencySymbol,
+      );
 
   Map<String, dynamic> toJson() => {
         'unitSystem': unitSystem.name,
         'isDarkMode': isDarkMode,
+        'currencyCode': currencyCode,
         'currencySymbol': currencySymbol,
+        'hasUserCurrency': hasUserCurrency,
         'favorites': favorites.toList(),
         'history': history.take(100).map((e) => e.toJson()).toList(),
       };
@@ -47,7 +62,14 @@ class AppPersistedState {
         ? UnitSystem.imperial
         : UnitSystem.metric;
     final dark = json['isDarkMode'] == true;
-    final currency = (json['currencySymbol']?.toString() ?? '\$').trim();
+    final rawCode = json['currencyCode']?.toString();
+    final rawSymbol = json['currencySymbol']?.toString();
+    final resolved = CurrencyCatalog.byCodeOrSymbol(
+      code: rawCode,
+      symbol: rawSymbol,
+    );
+    final hasUserCur = json['hasUserCurrency'] == true;
+
     final rawFavs = json['favorites'];
     final favs = rawFavs is List
         ? rawFavs.map((e) => e.toString()).toSet()
@@ -70,7 +92,9 @@ class AppPersistedState {
     return AppPersistedState(
       unitSystem: unit,
       isDarkMode: dark,
-      currencySymbol: currency.isEmpty ? '\$' : currency,
+      currencyCode: resolved.code,
+      currencySymbol: resolved.symbol,
+      hasUserCurrency: hasUserCur,
       favorites: favs,
       history: hist,
     );
@@ -105,5 +129,51 @@ class LocalStorageService {
     } catch (_) {
       // Ignore quietly on non-Android platforms
     }
+  }
+
+  /// Offline, zero-permission device currency detection:
+  /// 1. SIM / Mobile Network ISO country (Android TelephonyManager, no permission needed)
+  /// 2. Device Timezone (handles Wi-Fi tablets left on English US)
+  /// 3. Device Locale country (Android & iOS/macOS/Web)
+  /// 4. Safe USD fallback
+  static Future<CurrencyInfo> detectDeviceCurrency() async {
+    try {
+      final raw = await _channel.invokeMethod<Map<dynamic, dynamic>>('getDeviceRegion');
+      if (raw != null && raw.isNotEmpty) {
+        final sim = raw['simCountry']?.toString().trim().toUpperCase() ?? '';
+        final net = raw['networkCountry']?.toString().trim().toUpperCase() ?? '';
+        final localeCountry = raw['localeCountry']?.toString().trim().toUpperCase() ?? '';
+        final nativeCurrencyCode = raw['currencyCode']?.toString().trim().toUpperCase() ?? '';
+        final tz = raw['timezone']?.toString().trim() ?? '';
+
+        // If SIM or cellular network country is available, trust it directly
+        if (sim.length == 2 || net.length == 2) {
+          final carrierCountry = sim.length == 2 ? sim : net;
+          return CurrencyCatalog.resolveFromRegion(
+            countryCode: carrierCountry,
+            currencyCode: nativeCurrencyCode,
+            timezone: tz,
+          );
+        }
+
+        // On Wi-Fi-only devices, if timezone indicates a non-US region while locale is default US,
+        // prefer timezone so users in PK/UK/IN/UAE/EU get their local currency automatically.
+        if (tz.isNotEmpty && !tz.startsWith('America/') && (localeCountry.isEmpty || localeCountry == 'US')) {
+          final tzResolved = CurrencyCatalog.resolveFromRegion(timezone: tz);
+          if (tzResolved.code != 'USD') return tzResolved;
+        }
+
+        return CurrencyCatalog.resolveFromRegion(
+          countryCode: localeCountry,
+          currencyCode: nativeCurrencyCode,
+          timezone: tz,
+        );
+      }
+    } catch (_) {
+      // Fall through to Flutter PlatformDispatcher locale on non-Android platforms
+    }
+
+    final countryCode = PlatformDispatcher.instance.locale.countryCode;
+    return CurrencyCatalog.resolveFromRegion(countryCode: countryCode);
   }
 }

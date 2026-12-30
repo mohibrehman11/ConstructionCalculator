@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../models/currency_catalog.dart';
 import '../models/unit_system.dart';
 import '../services/app_actions_service.dart';
 import '../theme/app_theme.dart';
@@ -11,8 +12,9 @@ class SettingsScreen extends StatefulWidget {
     required this.onUnitSystemChanged,
     required this.isDarkMode,
     required this.onToggleTheme,
-    required this.currencySymbol,
+    required this.currency,
     required this.onCurrencyChanged,
+    required this.onResetCurrencyToDevice,
     required this.pinnedCount,
     required this.savedCount,
     required this.onOpenSaved,
@@ -23,8 +25,9 @@ class SettingsScreen extends StatefulWidget {
   final ValueChanged<UnitSystem> onUnitSystemChanged;
   final bool isDarkMode;
   final VoidCallback onToggleTheme;
-  final String currencySymbol;
-  final ValueChanged<String> onCurrencyChanged;
+  final CurrencyInfo currency;
+  final ValueChanged<CurrencyInfo> onCurrencyChanged;
+  final Future<CurrencyInfo> Function() onResetCurrencyToDevice;
   final int pinnedCount;
   final int savedCount;
   final VoidCallback onOpenSaved;
@@ -35,11 +38,9 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  static const List<String> _currencies = ['\$', '£', '€', '₹', 'Rs', 'AED', 'SAR', 'A\$', 'C\$'];
-
   late UnitSystem _unitSystem;
   late bool _isDarkMode;
-  late String _currencySymbol;
+  late CurrencyInfo _currency;
   late int _savedCount;
 
   @override
@@ -47,8 +48,215 @@ class _SettingsScreenState extends State<SettingsScreen> {
     super.initState();
     _unitSystem = widget.unitSystem;
     _isDarkMode = widget.isDarkMode;
-    _currencySymbol = widget.currencySymbol;
+    _currency = widget.currency;
     _savedCount = widget.savedCount;
+  }
+
+  void _showCurrencyPickerSheet() {
+    String query = '';
+    final searchCtrl = TextEditingController();
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        final theme = Theme.of(ctx);
+        final cs = theme.colorScheme;
+
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            final q = query.trim().toLowerCase();
+            final filtered = CurrencyCatalog.all.where((c) {
+              if (q.isEmpty) return true;
+              return c.code.toLowerCase().contains(q) ||
+                  c.name.toLowerCase().contains(q) ||
+                  c.symbol.toLowerCase().contains(q) ||
+                  c.region.toLowerCase().contains(q);
+            }).toList();
+
+            final popular = CurrencyCatalog.popularCodes
+                .map(CurrencyCatalog.byCode)
+                .whereType<CurrencyInfo>()
+                .toList();
+
+            return DraggableScrollableSheet(
+              expand: false,
+              initialChildSize: 0.78,
+              minChildSize: 0.45,
+              maxChildSize: 0.92,
+              builder: (ctx, scrollController) {
+                return SafeArea(
+                  child: Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 0, 12, 10),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Select Currency',
+                                    style: theme.textTheme.titleLarge
+                                        ?.copyWith(fontWeight: FontWeight.w800),
+                                  ),
+                                  Text(
+                                    '${CurrencyCatalog.all.length} world currencies available',
+                                    style: theme.textTheme.bodySmall
+                                        ?.copyWith(color: cs.onSurfaceVariant),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            TextButton.icon(
+                              onPressed: () async {
+                                final detected = await widget.onResetCurrencyToDevice();
+                                if (!mounted) return;
+                                setState(() => _currency = detected);
+                                if (ctx.mounted) Navigator.of(ctx).pop();
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      'Auto-detected ${detected.code} (${detected.symbol}) from your region',
+                                    ),
+                                    behavior: SnackBarBehavior.floating,
+                                  ),
+                                );
+                              },
+                              icon: const Icon(Icons.my_location_rounded, size: 16),
+                              label: const Text('Auto'),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                        child: TextField(
+                          controller: searchCtrl,
+                          decoration: InputDecoration(
+                            hintText: 'Search country, currency, or code (e.g. PKR, GBP, Euro)...',
+                            prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                            suffixIcon: query.isNotEmpty
+                                ? IconButton(
+                                    icon: const Icon(Icons.close_rounded, size: 18),
+                                    onPressed: () {
+                                      searchCtrl.clear();
+                                      setSheetState(() => query = '');
+                                    },
+                                  )
+                                : null,
+                          ),
+                          onChanged: (v) => setSheetState(() => query = v),
+                        ),
+                      ),
+                      if (q.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                          child: SizedBox(
+                            height: 36,
+                            child: ListView.separated(
+                              scrollDirection: Axis.horizontal,
+                              itemCount: popular.length,
+                              separatorBuilder: (_, _) => const SizedBox(width: 6),
+                              itemBuilder: (_, i) {
+                                final cur = popular[i];
+                                final selected = cur.code == _currency.code;
+                                return ChoiceChip(
+                                  label: Text('${cur.code} (${cur.symbol})'),
+                                  selected: selected,
+                                  showCheckmark: false,
+                                  visualDensity: VisualDensity.compact,
+                                  onSelected: (_) {
+                                    setState(() => _currency = cur);
+                                    widget.onCurrencyChanged(cur);
+                                    Navigator.of(ctx).pop();
+                                  },
+                                );
+                              },
+                            ),
+                          ),
+                        ),
+                      const Divider(height: 1),
+                      Expanded(
+                        child: filtered.isEmpty
+                            ? Center(
+                                child: Text(
+                                  'No currencies match "$query"',
+                                  style: theme.textTheme.bodyMedium
+                                      ?.copyWith(color: cs.onSurfaceVariant),
+                                ),
+                              )
+                            : ListView.separated(
+                                controller: scrollController,
+                                itemCount: filtered.length,
+                                separatorBuilder: (_, _) => const Divider(height: 1),
+                                itemBuilder: (_, i) {
+                                  final cur = filtered[i];
+                                  final selected = cur.code == _currency.code;
+                                  return ListTile(
+                                    leading: Container(
+                                      width: 44,
+                                      height: 36,
+                                      alignment: Alignment.center,
+                                      decoration: BoxDecoration(
+                                        color: (selected ? cs.primary : cs.onSurfaceVariant)
+                                            .withValues(alpha: 0.12),
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                                          child: Text(
+                                            cur.symbol,
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.w800,
+                                              fontSize: 14,
+                                              color: selected ? cs.primary : cs.onSurface,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    title: Text(
+                                      '${cur.name} (${cur.code})',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                                      ),
+                                    ),
+                                    subtitle: Text(
+                                      cur.region,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    trailing: selected
+                                        ? Icon(Icons.check_circle_rounded, color: cs.primary)
+                                        : null,
+                                    onTap: () {
+                                      setState(() => _currency = cur);
+                                      widget.onCurrencyChanged(cur);
+                                      Navigator.of(ctx).pop();
+                                    },
+                                  );
+                                },
+                              ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            );
+          },
+        );
+      },
+    ).whenComplete(searchCtrl.dispose);
   }
 
   Future<void> _handleShare() async {
@@ -434,34 +642,38 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                   ),
                   const Divider(height: 1),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Currency Symbol',
-                          style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                  ListTile(
+                    leading: Container(
+                      width: 38,
+                      height: 34,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: cs.primary.withValues(alpha: 0.13),
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: Text(
+                            _currency.symbol,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 13.5,
+                              color: cs.primary,
+                            ),
+                          ),
                         ),
-                        const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: _currencies.map((sym) {
-                            final selected = _currencySymbol == sym;
-                            return ChoiceChip(
-                              label: Text(sym),
-                              selected: selected,
-                              showCheckmark: false,
-                              onSelected: (_) {
-                                setState(() => _currencySymbol = sym);
-                                widget.onCurrencyChanged(sym);
-                              },
-                            );
-                          }).toList(),
-                        ),
-                      ],
+                      ),
                     ),
+                    title: const Text('Currency', style: TextStyle(fontWeight: FontWeight.w600)),
+                    subtitle: Text(
+                      '${_currency.name} (${_currency.code})',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: _showCurrencyPickerSheet,
                   ),
                   const Divider(height: 1),
                   SwitchListTile(

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'models/calculator_models.dart';
+import 'models/currency_catalog.dart';
 import 'models/unit_system.dart';
 import 'screens/home_screen.dart';
 import 'screens/splash_screen.dart';
@@ -21,7 +22,8 @@ class PrimeBuildApp extends StatefulWidget {
 class _PrimeBuildAppState extends State<PrimeBuildApp> {
   UnitSystem _unitSystem = UnitSystem.metric;
   ThemeMode _themeMode = ThemeMode.light;
-  String _currencySymbol = '\$';
+  CurrencyInfo _currency = CurrencyCatalog.defaultCurrency;
+  bool _hasUserCurrency = false;
   Set<String> _favorites = Set<String>.from(AppPersistedState.defaultFavorites);
   List<HistoryEntry> _history = [];
   bool _showSplash = true;
@@ -34,11 +36,19 @@ class _PrimeBuildAppState extends State<PrimeBuildApp> {
 
   Future<void> _loadSavedState() async {
     final saved = await LocalStorageService.load();
+    CurrencyInfo resolvedCurrency = saved.currency;
+    bool hasUserCur = saved.hasUserCurrency;
+
+    if (!hasUserCur) {
+      resolvedCurrency = await LocalStorageService.detectDeviceCurrency();
+    }
+
     if (!mounted) return;
     setState(() {
       _unitSystem = saved.unitSystem;
       _themeMode = saved.isDarkMode ? ThemeMode.dark : ThemeMode.light;
-      _currencySymbol = saved.currencySymbol;
+      _currency = resolvedCurrency;
+      _hasUserCurrency = hasUserCur;
       _favorites = Set<String>.from(saved.favorites);
       _history = List<HistoryEntry>.from(saved.history);
     });
@@ -49,7 +59,9 @@ class _PrimeBuildAppState extends State<PrimeBuildApp> {
       AppPersistedState(
         unitSystem: _unitSystem,
         isDarkMode: _themeMode == ThemeMode.dark,
-        currencySymbol: _currencySymbol,
+        currencyCode: _currency.code,
+        currencySymbol: _currency.symbol,
+        hasUserCurrency: _hasUserCurrency,
         favorites: _favorites,
         history: _history,
       ),
@@ -68,9 +80,23 @@ class _PrimeBuildAppState extends State<PrimeBuildApp> {
     _persist();
   }
 
-  void _setCurrency(String symbol) {
-    setState(() => _currencySymbol = symbol);
+  void _setCurrency(CurrencyInfo info) {
+    setState(() {
+      _currency = info;
+      _hasUserCurrency = true;
+    });
     _persist();
+  }
+
+  Future<CurrencyInfo> _resetCurrencyToDevice() async {
+    final detected = await LocalStorageService.detectDeviceCurrency();
+    if (!mounted) return detected;
+    setState(() {
+      _currency = detected;
+      _hasUserCurrency = false;
+    });
+    _persist();
+    return detected;
   }
 
   void _toggleFavorite(String id) {
@@ -121,8 +147,9 @@ class _PrimeBuildAppState extends State<PrimeBuildApp> {
                 onUnitSystemChanged: _setUnitSystem,
                 isDarkMode: _themeMode == ThemeMode.dark,
                 onToggleTheme: _toggleTheme,
-                currencySymbol: _currencySymbol,
+                currency: _currency,
                 onCurrencyChanged: _setCurrency,
+                onResetCurrencyToDevice: _resetCurrencyToDevice,
                 favorites: _favorites,
                 onToggleFavorite: _toggleFavorite,
                 history: _history,

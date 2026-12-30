@@ -1,12 +1,17 @@
 package com.primebuild.constructioncalculator
 
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.telephony.TelephonyManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import java.util.Currency
+import java.util.Locale
+import java.util.TimeZone
 
 class MainActivity : FlutterActivity() {
     companion object {
@@ -95,6 +100,45 @@ class MainActivity : FlutterActivity() {
                             result.success(true)
                         } catch (_: Exception) {
                             result.success(false)
+                        }
+                    }
+
+                    "getDeviceRegion" -> {
+                        try {
+                            val tm = getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
+                            val simCountry = tm?.simCountryIso?.trim()?.uppercase(Locale.US) ?: ""
+                            val netCountry = tm?.networkCountryIso?.trim()?.uppercase(Locale.US) ?: ""
+                            val localeCountry = Locale.getDefault().country.trim().uppercase(Locale.US)
+                            val tzId = TimeZone.getDefault().id
+
+                            val chosenCountry = when {
+                                simCountry.length == 2 -> simCountry
+                                netCountry.length == 2 -> netCountry
+                                localeCountry.length == 2 -> localeCountry
+                                else -> ""
+                            }
+
+                            var currencyCode = ""
+                            if (chosenCountry.length == 2) {
+                                try {
+                                    currencyCode = Currency.getInstance(Locale("", chosenCountry)).currencyCode
+                                } catch (_: Exception) {
+                                    currencyCode = ""
+                                }
+                            }
+
+                            result.success(
+                                mapOf(
+                                    "simCountry" to simCountry,
+                                    "networkCountry" to netCountry,
+                                    "localeCountry" to localeCountry,
+                                    "country" to chosenCountry,
+                                    "currencyCode" to currencyCode,
+                                    "timezone" to tzId
+                                )
+                            )
+                        } catch (_: Exception) {
+                            result.success(emptyMap<String, String>())
                         }
                     }
 
