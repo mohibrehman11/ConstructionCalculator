@@ -3,7 +3,7 @@ description: "PrimeBuild: Offline construction & civil engineering calculator wi
 
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 
-version: 1.1.2+4
+version: 1.1.3+5
 
 environment:
   sdk: ^3.12.2
