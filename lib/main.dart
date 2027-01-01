@@ -4,6 +4,7 @@ import 'models/currency_catalog.dart';
 import 'models/unit_system.dart';
 import 'screens/home_screen.dart';
 import 'screens/splash_screen.dart';
+import 'services/ad_service.dart';
 import 'services/local_storage_service.dart';
 import 'theme/app_theme.dart';
 
@@ -19,7 +20,7 @@ class PrimeBuildApp extends StatefulWidget {
   State<PrimeBuildApp> createState() => _PrimeBuildAppState();
 }
 
-class _PrimeBuildAppState extends State<PrimeBuildApp> {
+class _PrimeBuildAppState extends State<PrimeBuildApp> with WidgetsBindingObserver {
   UnitSystem _unitSystem = UnitSystem.metric;
   ThemeMode _themeMode = ThemeMode.light;
   CurrencyInfo _currency = CurrencyCatalog.defaultCurrency;
@@ -27,11 +28,32 @@ class _PrimeBuildAppState extends State<PrimeBuildApp> {
   Set<String> _favorites = Set<String>.from(AppPersistedState.defaultFavorites);
   List<HistoryEntry> _history = [];
   bool _showSplash = true;
+  bool _wasBackgrounded = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadSavedState();
+    AdService.instance.initialize();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) {
+      _wasBackgrounded = true;
+    } else if (state == AppLifecycleState.resumed && _wasBackgrounded) {
+      _wasBackgrounded = false;
+      if (!_showSplash) {
+        AdService.instance.showAppOpenAdIfAvailable();
+      }
+    }
   }
 
   Future<void> _loadSavedState() async {

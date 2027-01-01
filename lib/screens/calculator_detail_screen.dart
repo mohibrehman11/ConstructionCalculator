@@ -4,6 +4,7 @@ import '../models/calculator_models.dart';
 import '../models/unit_system.dart';
 import '../services/app_actions_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/ad_widgets.dart';
 import '../widgets/brand_widgets.dart';
 import '../widgets/calculator_diagram.dart';
 
@@ -680,6 +681,7 @@ class _CalculatorDetailScreenState extends State<CalculatorDetailScreen> {
         ),
       ),
       ),
+      bottomNavigationBar: const AdaptiveBannerAdWidget(),
     );
   }
 

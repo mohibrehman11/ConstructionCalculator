@@ -1,10 +1,13 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../calculators/construction_calculators.dart';
 import '../models/calculator_models.dart';
 import '../models/currency_catalog.dart';
 import '../models/unit_system.dart';
+import '../services/ad_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/ad_widgets.dart';
 import '../widgets/brand_widgets.dart';
 import 'calculator_detail_screen.dart';
 import 'history_screen.dart';
@@ -84,21 +87,33 @@ class _HomeScreenState extends State<HomeScreen> {
     UnitSystem? overrideUnitSystem,
     String? initialLabel,
   }) {
-    return Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => CalculatorDetailScreen(
-          spec: spec,
-          unitSystem: overrideUnitSystem ?? widget.unitSystem,
-          onUnitSystemChanged: widget.onUnitSystemChanged,
-          currencySymbol: widget.currency.symbol,
-          isFavorite: _favorites.contains(spec.id),
-          onToggleFavorite: () => _toggleFavorite(spec.id),
-          onSaveHistory: widget.onAddHistory,
-          initialInputs: initialInputs,
-          initialLabel: initialLabel,
-        ),
-      ),
-    );
+    final completer = Completer<void>();
+    AdService.instance.maybeShowInterstitial(() {
+      if (!mounted) {
+        completer.complete();
+        return;
+      }
+      Navigator.of(context)
+          .push(
+            MaterialPageRoute(
+              builder: (_) => CalculatorDetailScreen(
+                spec: spec,
+                unitSystem: overrideUnitSystem ?? widget.unitSystem,
+                onUnitSystemChanged: widget.onUnitSystemChanged,
+                currencySymbol: widget.currency.symbol,
+                isFavorite: _favorites.contains(spec.id),
+                onToggleFavorite: () => _toggleFavorite(spec.id),
+                onSaveHistory: widget.onAddHistory,
+                initialInputs: initialInputs,
+                initialLabel: initialLabel,
+              ),
+            ),
+          )
+          .whenComplete(() {
+            if (!completer.isCompleted) completer.complete();
+          });
+    });
+    return completer.future;
   }
 
   Future<void> _openHistoryEntry(HistoryEntry entry) {
@@ -349,6 +364,15 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ],
                 ),
+              ),
+            ),
+
+          // Native Ad Card (single standard placement on Home Dashboard)
+          if (isDefaultView)
+            const SliverPadding(
+              padding: EdgeInsets.symmetric(horizontal: 16),
+              sliver: SliverToBoxAdapter(
+                child: HomeNativeAdWidget(),
               ),
             ),
 
