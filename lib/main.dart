@@ -25,6 +25,7 @@ class _PrimeBuildAppState extends State<PrimeBuildApp> with WidgetsBindingObserv
   ThemeMode _themeMode = ThemeMode.light;
   CurrencyInfo _currency = CurrencyCatalog.defaultCurrency;
   bool _hasUserCurrency = false;
+  bool _hasPromptedReview = false;
   Set<String> _favorites = Set<String>.from(AppPersistedState.defaultFavorites);
   List<HistoryEntry> _history = [];
   bool _showSplash = true;
@@ -71,6 +72,7 @@ class _PrimeBuildAppState extends State<PrimeBuildApp> with WidgetsBindingObserv
       _themeMode = saved.isDarkMode ? ThemeMode.dark : ThemeMode.light;
       _currency = resolvedCurrency;
       _hasUserCurrency = hasUserCur;
+      _hasPromptedReview = saved.hasPromptedReview;
       _favorites = Set<String>.from(saved.favorites);
       _history = List<HistoryEntry>.from(saved.history);
     });
@@ -84,6 +86,7 @@ class _PrimeBuildAppState extends State<PrimeBuildApp> with WidgetsBindingObserv
         currencyCode: _currency.code,
         currencySymbol: _currency.symbol,
         hasUserCurrency: _hasUserCurrency,
+        hasPromptedReview: _hasPromptedReview,
         favorites: _favorites,
         history: _history,
       ),
@@ -130,9 +133,17 @@ class _PrimeBuildAppState extends State<PrimeBuildApp> with WidgetsBindingObserv
     _persist();
   }
 
-  void _addHistory(HistoryEntry entry) {
-    setState(() => _history.insert(0, entry));
+  bool _addHistory(HistoryEntry entry) {
+    bool shouldPrompt = false;
+    setState(() {
+      _history.insert(0, entry);
+      if (!_hasPromptedReview && _history.length >= 3) {
+        _hasPromptedReview = true;
+        shouldPrompt = true;
+      }
+    });
     _persist();
+    return shouldPrompt;
   }
 
   void _removeHistoryAt(int index) {

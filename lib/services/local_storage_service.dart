@@ -12,6 +12,7 @@ class AppPersistedState {
     required this.currencyCode,
     required this.currencySymbol,
     required this.hasUserCurrency,
+    required this.hasPromptedReview,
     required this.favorites,
     required this.history,
   });
@@ -29,6 +30,7 @@ class AppPersistedState {
         currencyCode: 'USD',
         currencySymbol: '\$',
         hasUserCurrency: false,
+        hasPromptedReview: false,
         favorites: defaultFavorites,
         history: [],
       );
@@ -38,6 +40,7 @@ class AppPersistedState {
   final String currencyCode;
   final String currencySymbol;
   final bool hasUserCurrency;
+  final bool hasPromptedReview;
   final Set<String> favorites;
   final List<HistoryEntry> history;
 
@@ -52,6 +55,7 @@ class AppPersistedState {
         'currencyCode': currencyCode,
         'currencySymbol': currencySymbol,
         'hasUserCurrency': hasUserCurrency,
+        'hasPromptedReview': hasPromptedReview,
         'favorites': favorites.toList(),
         'history': history.take(100).map((e) => e.toJson()).toList(),
       };
@@ -69,6 +73,7 @@ class AppPersistedState {
       symbol: rawSymbol,
     );
     final hasUserCur = json['hasUserCurrency'] == true;
+    final hasPromptedRev = json['hasPromptedReview'] == true;
 
     final rawFavs = json['favorites'];
     final favs = rawFavs is List
@@ -95,6 +100,7 @@ class AppPersistedState {
       currencyCode: resolved.code,
       currencySymbol: resolved.symbol,
       hasUserCurrency: hasUserCur,
+      hasPromptedReview: hasPromptedRev,
       favorites: favs,
       history: hist,
     );

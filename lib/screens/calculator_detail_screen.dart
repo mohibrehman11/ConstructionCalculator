@@ -28,7 +28,7 @@ class CalculatorDetailScreen extends StatefulWidget {
   final String currencySymbol;
   final bool isFavorite;
   final VoidCallback onToggleFavorite;
-  final ValueChanged<HistoryEntry> onSaveHistory;
+  final bool Function(HistoryEntry) onSaveHistory;
   final Map<String, dynamic>? initialInputs;
   final String? initialLabel;
 
@@ -163,7 +163,7 @@ class _CalculatorDetailScreenState extends State<CalculatorDetailScreen> {
       }
     }
 
-    widget.onSaveHistory(
+    final shouldPromptReview = widget.onSaveHistory(
       HistoryEntry(
         timestamp: DateTime.now(),
         calculatorId: widget.spec.id,
@@ -185,6 +185,79 @@ class _CalculatorDetailScreenState extends State<CalculatorDetailScreen> {
         behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 2),
       ),
+    );
+
+    if (shouldPromptReview) {
+      await Future<void>.delayed(const Duration(milliseconds: 650));
+      if (mounted) _showPoliteReviewDialog();
+    }
+  }
+
+  void _showPoliteReviewDialog() {
+    int selectedStars = 5;
+    showDialog<void>(
+      context: context,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setDialogState) {
+            return AlertDialog(
+              title: const Row(
+                children: [
+                  PrimeBuildLogo(size: 30),
+                  SizedBox(width: 10),
+                  Expanded(child: Text('Enjoying PrimeBuild?')),
+                ],
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text(
+                    'Glad our calculators are helping on your projects! A quick rating helps fellow builders discover PrimeBuild on Google Play.',
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: List.generate(5, (i) {
+                      final star = i + 1;
+                      final active = star <= selectedStars;
+                      return IconButton(
+                        padding: const EdgeInsets.symmetric(horizontal: 2),
+                        constraints: const BoxConstraints(),
+                        icon: Icon(
+                          active ? Icons.star_rounded : Icons.star_outline_rounded,
+                          size: 34,
+                          color: active ? const Color(0xFFE59A1A) : Colors.grey,
+                        ),
+                        onPressed: () => setDialogState(() => selectedStars = star),
+                      );
+                    }),
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  child: const Text('Not Now'),
+                ),
+                FilledButton(
+                  onPressed: () async {
+                    Navigator.of(ctx).pop();
+                    if (selectedStars >= 4) {
+                      await AppActionsService.openPlayStore();
+                    } else {
+                      await AppActionsService.sendFeedback(
+                        category: 'Improvement',
+                        message: 'Rated $selectedStars/5 — feedback:',
+                      );
+                    }
+                  },
+                  child: Text(selectedStars >= 4 ? 'Rate on Play Store' : 'Send Feedback'),
+                ),
+              ],
+            );
+          },
+        );
+      },
     );
   }
 

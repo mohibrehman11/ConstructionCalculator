@@ -42,7 +42,7 @@ class HomeScreen extends StatefulWidget {
   final Set<String> favorites;
   final ValueChanged<String> onToggleFavorite;
   final List<HistoryEntry> history;
-  final ValueChanged<HistoryEntry> onAddHistory;
+  final bool Function(HistoryEntry) onAddHistory;
   final ValueChanged<int> onRemoveHistoryAt;
   final VoidCallback onClearHistory;
 
