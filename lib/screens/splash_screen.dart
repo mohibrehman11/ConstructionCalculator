@@ -28,7 +28,7 @@ class _SplashScreenState extends State<SplashScreen>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1350),
+      duration: const Duration(milliseconds: 850),
     );
 
     _iconScale = Tween<double>(begin: 0.84, end: 1.0).animate(
@@ -154,7 +154,7 @@ class _SplashScreenState extends State<SplashScreen>
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(26.5),
                           child: Image.asset(
-                            'assets/icon/app_icon_1024.png',
+                            'assets/icon/splash_icon_384.png',
                             fit: BoxFit.cover,
                           ),
                         ),

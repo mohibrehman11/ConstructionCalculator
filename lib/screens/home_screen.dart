@@ -78,13 +78,13 @@ class _HomeScreenState extends State<HomeScreen> {
     widget.onToggleFavorite(id);
   }
 
-  void _openCalculator(
+  Future<void> _openCalculator(
     CalculatorSpec spec, {
     Map<String, dynamic>? initialInputs,
     UnitSystem? overrideUnitSystem,
     String? initialLabel,
   }) {
-    Navigator.of(context).push(
+    return Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => CalculatorDetailScreen(
           spec: spec,
@@ -101,10 +101,10 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void _openHistoryEntry(HistoryEntry entry) {
+  Future<void> _openHistoryEntry(HistoryEntry entry) {
     final spec = ConstructionCalculators.byId(entry.calculatorId);
-    if (spec == null) return;
-    _openCalculator(
+    if (spec == null) return Future.value();
+    return _openCalculator(
       spec,
       initialInputs: entry.inputs.isEmpty ? null : entry.inputs,
       overrideUnitSystem: entry.unitSystem,
@@ -118,8 +118,8 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void _openSavedWorkspace() {
-    Navigator.of(context).push(
+  Future<void> _openSavedWorkspace() {
+    return Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => HistoryScreen(
           favorites: _favorites,
@@ -145,8 +145,8 @@ class _HomeScreenState extends State<HomeScreen> {
           currency: widget.currency,
           onCurrencyChanged: widget.onCurrencyChanged,
           onResetCurrencyToDevice: widget.onResetCurrencyToDevice,
-          pinnedCount: _favorites.length,
-          savedCount: _history.length,
+          getPinnedCount: () => _favorites.length,
+          getSavedCount: () => _history.length,
           onOpenSaved: _openSavedWorkspace,
           onClearHistory: widget.onClearHistory,
         ),

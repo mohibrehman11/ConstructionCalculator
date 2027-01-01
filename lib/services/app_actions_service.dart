@@ -5,6 +5,7 @@ class AppActionsService {
     'com.primebuild.constructioncalculator/actions',
   );
 
+  static const String appVersion = '1.1.2';
   static const String packageId = 'com.primebuild.constructioncalculator';
   static const String playStoreUrl =
       'https://play.google.com/store/apps/details?id=$packageId';
@@ -76,7 +77,7 @@ class AppActionsService {
     required String message,
   }) async {
     final subject = 'PrimeBuild Feedback: $category';
-    final body = '$message\n\n---\nApp: PrimeBuild (v1.1.0)\nPackage: $packageId';
+    final body = '$message\n\n---\nApp: PrimeBuild (v$appVersion)\nPackage: $packageId';
     try {
       final ok = await _channel.invokeMethod<bool>('sendEmail', {
         'to': supportEmail,

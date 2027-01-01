@@ -4,6 +4,8 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.telephony.TelephonyManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -12,11 +14,15 @@ import java.io.File
 import java.util.Currency
 import java.util.Locale
 import java.util.TimeZone
+import java.util.concurrent.Executors
 
 class MainActivity : FlutterActivity() {
     companion object {
         private const val CHANNEL = "com.primebuild.constructioncalculator/actions"
+        private val ioExecutor = Executors.newSingleThreadExecutor()
     }
+
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -143,26 +149,35 @@ class MainActivity : FlutterActivity() {
                     }
 
                     "readStorage" -> {
-                        try {
-                            val file = File(filesDir, "primebuild_state.json")
-                            if (file.exists()) {
-                                result.success(file.readText(Charsets.UTF_8))
-                            } else {
-                                result.success(null)
+                        val appFilesDir = filesDir
+                        ioExecutor.execute {
+                            val data = try {
+                                val file = File(appFilesDir, "primebuild_state.json")
+                                if (file.exists()) file.readText(Charsets.UTF_8) else null
+                            } catch (_: Exception) {
+                                null
                             }
-                        } catch (_: Exception) {
-                            result.success(null)
+                            mainHandler.post { result.success(data) }
                         }
                     }
 
                     "writeStorage" -> {
                         val content = call.argument<String>("content") ?: ""
-                        try {
-                            val file = File(filesDir, "primebuild_state.json")
-                            file.writeText(content, Charsets.UTF_8)
-                            result.success(true)
-                        } catch (_: Exception) {
-                            result.success(false)
+                        val appFilesDir = filesDir
+                        ioExecutor.execute {
+                            val ok = try {
+                                val target = File(appFilesDir, "primebuild_state.json")
+                                val tmp = File(appFilesDir, "primebuild_state.json.tmp")
+                                tmp.writeText(content, Charsets.UTF_8)
+                                if (!tmp.renameTo(target)) {
+                                    target.writeText(content, Charsets.UTF_8)
+                                    tmp.delete()
+                                }
+                                true
+                            } catch (_: Exception) {
+                                false
+                            }
+                            mainHandler.post { result.success(ok) }
                         }
                     }
 

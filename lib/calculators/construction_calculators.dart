@@ -232,28 +232,39 @@ class ConstructionCalculators {
         final widthM = UnitHelper.lengthToMeters(_num(inputs, 'width'), system);
         final waistM = UnitHelper.smallLengthToMeters(_num(inputs, 'waist'), system);
 
-        final risers = math.max(2, (totalRiseM / math.max(0.05, targetRiserM)).round());
-        final actualRiserM = totalRiseM / risers;
-        final treads = risers - 1;
+        final hasValidDims = totalRiseM > 0 && widthM > 0 && treadM > 0;
+        final risers = hasValidDims
+            ? math.max(2, (totalRiseM / math.max(0.05, targetRiserM)).round())
+            : 0;
+        final actualRiserM = risers > 0 ? totalRiseM / risers : 0.0;
+        final treads = risers > 0 ? risers - 1 : 0;
         final totalRunM = treads * treadM;
-        final slopeLenM = math.sqrt(totalRiseM * totalRiseM + totalRunM * totalRunM);
-        final angleDeg = math.atan2(actualRiserM, treadM) * 180 / math.pi;
+        final slopeLenM = hasValidDims
+            ? math.sqrt(totalRiseM * totalRiseM + totalRunM * totalRunM)
+            : 0.0;
+        final angleDeg = (hasValidDims && treadM > 0)
+            ? math.atan2(actualRiserM, treadM) * 180 / math.pi
+            : 0.0;
 
-        final stepsVolM3 = treads * (0.5 * actualRiserM * treadM * widthM);
-        final waistVolM3 = slopeLenM * waistM * widthM;
+        final stepsVolM3 = hasValidDims
+            ? treads * (0.5 * actualRiserM * treadM * widthM)
+            : 0.0;
+        final waistVolM3 = hasValidDims ? slopeLenM * waistM * widthM : 0.0;
         final totalVolM3 = stepsVolM3 + waistVolM3;
         final cementBags = ((totalVolM3 * 1.54 * (1 / 5.5) * 1440) / 50).ceil();
 
         final actualRiserIn = actualRiserM / 0.0254;
         final treadIn = treadM / 0.0254;
-        final ircOk = actualRiserIn <= 7.755 && treadIn >= 9.95;
+        final ircOk = hasValidDims && actualRiserIn <= 7.755 && treadIn >= 9.95;
 
         return CalculationOutput(
           primaryTitle: 'Steps & Actual Riser',
           primaryValue: '$risers Risers • ${system == UnitSystem.metric ? "${(actualRiserM * 1000).toStringAsFixed(1)} mm" : "${actualRiserIn.toStringAsFixed(2)}\""}',
-          primarySubtitle: ircOk
-              ? 'Within typical residential comfort range'
-              : 'Outside typical step comfort range — verify local code',
+          primarySubtitle: !hasValidDims
+              ? 'Enter positive rise, tread, and width dimensions'
+              : (ircOk
+                  ? 'Within typical residential comfort range'
+                  : 'Outside typical step comfort range — verify local code'),
           diagramType: 'stairs',
           diagramData: {'risers': risers.toDouble(), 'angle': angleDeg},
           metrics: [
@@ -305,10 +316,10 @@ class ConstructionCalculators {
         final l = UnitHelper.lengthToMeters(_num(inputs, 'length'), system);
         final h = UnitHelper.lengthToMeters(_num(inputs, 'height'), system);
         final thkMm = double.tryParse(_str(inputs, 'thickness', '230')) ?? 230;
-        final deduct = _num(inputs, 'deduct', 10) / 100.0;
+        final deduct = (_num(inputs, 'deduct', 10) / 100.0).clamp(0.0, 0.95);
         final ratio = _parseMortar(_str(inputs, 'ratio', '1:5'));
 
-        final netWallVol = l * h * (thkMm / 1000.0) * (1 - deduct);
+        final netWallVol = math.max(0.0, l * h * (thkMm / 1000.0) * (1 - deduct));
         // Standard modular brick with 10mm mortar joint: 200x100x100mm = 0.002 m3 => 500 bricks/m3
         const brickWithMortarM3 = 0.20 * 0.10 * 0.10;
         const brickOnlyM3 = 0.19 * 0.09 * 0.09;
@@ -479,7 +490,11 @@ class ConstructionCalculators {
           metrics: [
             ResultMetric(label: 'Net Paint Area', value: UnitHelper.formatArea(netArea, system)),
             ResultMetric(label: 'Primer (1 Coat)', value: system == UnitSystem.metric ? '${primerLiters.ceil()} L' : '${primerGal.ceil()} gal'),
-            ResultMetric(label: 'Putty Est.', value: '${(netArea * 0.5).ceil()} kg', subtitle: '~0.5 kg/m²'),
+            ResultMetric(
+              label: 'Putty Est.',
+              value: UnitHelper.formatWeight(netArea * 0.5, system),
+              subtitle: system == UnitSystem.metric ? '~0.5 kg/m²' : '~0.1 lb/ft²',
+            ),
             ResultMetric(label: 'Openings Deducted', value: UnitHelper.formatArea(deduct, system)),
           ],
         );
@@ -522,7 +537,7 @@ class ConstructionCalculators {
             ResultMetric(label: 'Area w/ Waste', value: UnitHelper.formatArea(roomArea * (1 + waste), system)),
             ResultMetric(label: 'Est. Boxes (4/box)', value: '$boxes boxes'),
             ResultMetric(label: 'Tile Adhesive (20kg)', value: '$adhesiveBags bags'),
-            ResultMetric(label: 'Grout Est.', value: '${(roomArea * 0.4).ceil()} kg'),
+            ResultMetric(label: 'Grout Est.', value: UnitHelper.formatWeight(roomArea * 0.4, system)),
           ],
         );
       },
@@ -563,8 +578,13 @@ class ConstructionCalculators {
           metrics: [
             ResultMetric(label: 'Net Surface Area', value: UnitHelper.formatArea(netArea, system)),
             ResultMetric(label: 'Drywall Screws', value: '$screws pcs'),
-            ResultMetric(label: 'Joint Compound', value: '${(withWaste / 9.3).ceil()} gal'),
-            ResultMetric(label: 'Joint Tape', value: '${(s8 * 3.7).ceil()} m'),
+            ResultMetric(
+              label: 'Joint Compound',
+              value: system == UnitSystem.metric
+                  ? '${(withWaste / 9.3 * UnitHelper.litersPerUsGallon).ceil()} L'
+                  : '${(withWaste / 9.3).ceil()} gal',
+            ),
+            ResultMetric(label: 'Joint Tape', value: UnitHelper.formatLength(s8 * 3.7, system)),
           ],
         );
       },
@@ -596,15 +616,26 @@ class ConstructionCalculators {
         final cost = totalKg * price;
 
         final cur = _cur(inputs);
+        final unitWeightText = system == UnitSystem.metric
+            ? '${unitKgPerM.toStringAsFixed(3)} kg/m'
+            : '${(unitKgPerM / UnitHelper.kgPerPound * UnitHelper.metersPerFoot).toStringAsFixed(3)} lb/ft';
+        final stdBarLenM = system == UnitSystem.metric ? 12.0 : 20.0 * UnitHelper.metersPerFoot;
+        final tonText = system == UnitSystem.metric
+            ? '${tons.toStringAsFixed(3)} Metric Tons'
+            : '${(totalKg / UnitHelper.kgPerPound / 2000.0).toStringAsFixed(3)} US Tons';
+
         return CalculationOutput(
           primaryTitle: 'Total Rebar Weight',
           primaryValue: UnitHelper.formatWeight(totalKg, system),
-          primarySubtitle: '${tons.toStringAsFixed(3)} Metric Tons • Est. $cur${UnitHelper.formatNumber(cost)}',
+          primarySubtitle: '$tonText • Est. $cur${UnitHelper.formatNumber(cost)}',
           metrics: [
-            ResultMetric(label: 'Unit Weight', value: '${unitKgPerM.toStringAsFixed(3)} kg/m'),
+            ResultMetric(label: 'Unit Weight', value: unitWeightText),
             ResultMetric(label: 'Weight per Bar', value: UnitHelper.formatWeight(singleKg, system)),
             ResultMetric(label: 'Total Length', value: UnitHelper.formatLength(lenM * qty, system)),
-            ResultMetric(label: '12m Bundles (~)', value: '${(lenM * qty / 12).ceil()} bars'),
+            ResultMetric(
+              label: system == UnitSystem.metric ? '12m Bars (~)' : '20ft Bars (~)',
+              value: '${(lenM * qty / stdBarLenM).ceil()} bars',
+            ),
           ],
           notes: const ['Formula: Weight (kg/m) = D² / 162.2 (steel density 7,850 kg/m³).'],
         );
@@ -687,15 +718,29 @@ class ConstructionCalculators {
         final kgPerM = areaM2 * 7850.0;
         final totalKg = kgPerM * lenM * qty;
 
+        final unitWtText = system == UnitSystem.metric
+            ? '${kgPerM.toStringAsFixed(2)} kg/m'
+            : '${(kgPerM / UnitHelper.kgPerPound * UnitHelper.metersPerFoot).toStringAsFixed(2)} lb/ft';
+        final crossSecText = system == UnitSystem.metric
+            ? '${(areaM2 * 1e6).toStringAsFixed(1)} mm²'
+            : '${(areaM2 / (0.0254 * 0.0254)).toStringAsFixed(2)} in²';
+        final tonLabel = system == UnitSystem.metric ? 'Metric Tons' : 'US Short Tons';
+        final tonVal = system == UnitSystem.metric
+            ? '${(totalKg / 1000).toStringAsFixed(3)} t'
+            : '${(totalKg / UnitHelper.kgPerPound / 2000.0).toStringAsFixed(3)} t';
+
         return CalculationOutput(
           primaryTitle: 'Total Steel Weight ($qty pcs)',
           primaryValue: UnitHelper.formatWeight(totalKg, system),
-          primarySubtitle: 'Unit Weight: ${kgPerM.toStringAsFixed(2)} kg/m',
+          primarySubtitle: 'Unit Weight: $unitWtText',
           metrics: [
-            ResultMetric(label: 'Cross-Section', value: '${(areaM2 * 1e6).toStringAsFixed(1)} mm²'),
+            ResultMetric(label: 'Cross-Section', value: crossSecText),
             ResultMetric(label: 'Per Piece', value: UnitHelper.formatWeight(kgPerM * lenM, system)),
-            ResultMetric(label: 'Metric Tons', value: '${(totalKg / 1000).toStringAsFixed(3)} t'),
-            ResultMetric(label: 'Density Used', value: '7,850 kg/m³'),
+            ResultMetric(label: tonLabel, value: tonVal),
+            ResultMetric(
+              label: 'Density Used',
+              value: system == UnitSystem.metric ? '7,850 kg/m³' : '490 lb/ft³',
+            ),
           ],
         );
       },
@@ -724,24 +769,29 @@ class ConstructionCalculators {
         final distDia = _num(inputs, 'distDia', 8);
         final distSpc = math.max(0.05, UnitHelper.smallLengthToMeters(_num(inputs, 'distSpc'), system));
 
-        final mainCount = (l / mainSpc).floor() + 1;
-        final distCount = (w / distSpc).floor() + 1;
-        final mainLenM = mainCount * (w - 0.05);
-        final distLenM = distCount * (l - 0.05);
+        final hasArea = l > 0 && w > 0;
+        final mainCount = hasArea ? (l / mainSpc).floor() + 1 : 0;
+        final distCount = hasArea ? (w / distSpc).floor() + 1 : 0;
+        final mainLenM = hasArea ? mainCount * math.max(0.0, w - 0.05) : 0.0;
+        final distLenM = hasArea ? distCount * math.max(0.0, l - 0.05) : 0.0;
 
         final mainKg = mainLenM * (mainDia * mainDia / 162.2);
         final distKg = distLenM * (distDia * distDia / 162.2);
         final totalKg = (mainKg + distKg) * 1.05; // 5% lap/wastage
+        final areaM2 = l * w;
+        final intensityText = system == UnitSystem.metric
+            ? '${(areaM2 > 0 ? totalKg / areaM2 : 0.0).toStringAsFixed(1)} kg/m²'
+            : '${(areaM2 > 0 ? (totalKg / UnitHelper.kgPerPound) / (areaM2 / UnitHelper.sqMetersPerSqFoot) : 0.0).toStringAsFixed(2)} lb/ft²';
 
         return CalculationOutput(
           primaryTitle: 'Total Slab Steel (incl. 5% lap)',
           primaryValue: UnitHelper.formatWeight(totalKg, system),
           primarySubtitle: 'Main: $mainCount bars • Dist: $distCount bars',
           metrics: [
-            ResultMetric(label: 'Main Steel ($mainDia mm)', value: UnitHelper.formatWeight(mainKg, system), subtitle: '$mainCount pcs'),
-            ResultMetric(label: 'Dist Steel ($distDia mm)', value: UnitHelper.formatWeight(distKg, system), subtitle: '$distCount pcs'),
-            ResultMetric(label: 'Steel / Area', value: '${(totalKg / math.max(0.1, l * w)).toStringAsFixed(1)} kg/m²'),
-            ResultMetric(label: 'Binding Wire', value: '${(totalKg * 0.01).toStringAsFixed(1)} kg'),
+            ResultMetric(label: 'Main Steel (${mainDia.round()} mm)', value: UnitHelper.formatWeight(mainKg, system), subtitle: '$mainCount pcs'),
+            ResultMetric(label: 'Dist Steel (${distDia.round()} mm)', value: UnitHelper.formatWeight(distKg, system), subtitle: '$distCount pcs'),
+            ResultMetric(label: 'Steel / Area', value: intensityText),
+            ResultMetric(label: 'Binding Wire', value: UnitHelper.formatWeight(totalKg * 0.01, system)),
           ],
           breakdown: [
             BreakdownItem(label: 'Main Bars', value: UnitHelper.formatWeight(mainKg, system), fraction: mainKg / math.max(1, mainKg + distKg), color: const Color(0xFF2563EB)),
@@ -774,12 +824,13 @@ class ConstructionCalculators {
         final barCount = math.max(2, _num(inputs, 'barCount', 4).round());
         final stirSpc = math.max(0.05, UnitHelper.smallLengthToMeters(_num(inputs, 'stirSpc'), system));
 
-        final volM3 = span * w * d;
+        final hasBeam = span > 0 && w > 0 && d > 0;
+        final volM3 = hasBeam ? span * w * d : 0.0;
         final cementBags = ((volM3 * 1.54 * (1 / 5.5) * 1440) / 50).ceil();
-        final mainKg = barCount * span * (barDia * barDia / 162.2);
-        final stirCount = (span / stirSpc).floor() + 1;
+        final mainKg = hasBeam ? barCount * span * (barDia * barDia / 162.2) : 0.0;
+        final stirCount = hasBeam ? (span / stirSpc).floor() + 1 : 0;
         final stirPerim = 2 * (math.max(0.05, w - 0.05) + math.max(0.05, d - 0.05)) + 0.16;
-        final stirKg = stirCount * stirPerim * (64 / 162.2); // 8mm stirrup
+        final stirKg = hasBeam ? stirCount * stirPerim * (64 / 162.2) : 0.0; // 8mm stirrup
         final totalSteel = mainKg + stirKg;
 
         return CalculationOutput(
@@ -917,11 +968,12 @@ class ConstructionCalculators {
         final ocIn = double.tryParse(_str(inputs, 'oc', '16')) ?? 16;
         final extra = _num(inputs, 'extra', 4).round();
 
+        final hasWall = lenM > 0 && htM > 0;
         final ocM = ocIn * 0.0254;
-        final studs = (lenM / ocM).ceil() + 1 + extra;
-        final platesM = lenM * 3; // Double top + single bottom
-        final totalTimberM = studs * htM + platesM;
-        final sheets = ((lenM * htM) / 2.9729).ceil();
+        final studs = hasWall ? (lenM / ocM).ceil() + 1 + extra : 0;
+        final platesM = hasWall ? lenM * 3 : 0.0; // Double top + single bottom
+        final totalTimberM = hasWall ? studs * htM + platesM : 0.0;
+        final sheets = hasWall ? ((lenM * htM) / 2.9729).ceil() : 0;
 
         return CalculationOutput(
           primaryTitle: 'Wall Studs Needed',
@@ -973,7 +1025,12 @@ class ConstructionCalculators {
           diagramData: {'l': _num(inputs, 'length'), 'w': _num(inputs, 'width'), 't': _num(inputs, 'depth')},
           metrics: [
             ResultMetric(label: 'Dump Truck Loads', value: '$trucks loads'),
-            ResultMetric(label: 'Est. Soil Weight', value: '${weightTons.toStringAsFixed(1)} tons'),
+            ResultMetric(
+              label: 'Est. Soil Weight',
+              value: system == UnitSystem.metric
+                  ? '${weightTons.toStringAsFixed(1)} t'
+                  : '${(weightTons * 1.10231).toStringAsFixed(1)} US tons',
+            ),
             ResultMetric(label: 'Pit Footprint', value: UnitHelper.formatArea(l * w, system)),
             ResultMetric(label: 'Loose Volume', value: UnitHelper.formatVolume(looseM3, system)),
           ],
@@ -1010,7 +1067,7 @@ class ConstructionCalculators {
         return CalculationOutput(
           primaryTitle: 'Total Trench Volume',
           primaryValue: UnitHelper.formatVolume(trenchVol, system),
-          primarySubtitle: 'Cross-section: ${(((bw + tw) / 2) * d).toStringAsFixed(2)} m²',
+          primarySubtitle: 'Cross-section: ${UnitHelper.formatArea(((bw + tw) / 2) * d, system)}',
           diagramType: 'trench',
           diagramData: {'top': _num(inputs, 'topW'), 'base': _num(inputs, 'bottomW')},
           metrics: [
@@ -1125,7 +1182,10 @@ class ConstructionCalculators {
               ? '${UnitHelper.formatNumber(sqFt, decimals: 1)} ft²'
               : '${UnitHelper.formatNumber(areaM2, decimals: 2)} m²',
           metrics: [
-            ResultMetric(label: 'Perimeter', value: UnitHelper.formatLength(perimM, system)),
+            ResultMetric(
+              label: shape == 'triangle' ? 'Right-Tri Perimeter' : 'Perimeter',
+              value: UnitHelper.formatLength(perimM, system),
+            ),
             ResultMetric(label: 'Square Yards', value: '${UnitHelper.formatNumber(sqYd, decimals: 1)} yd²'),
             ResultMetric(label: 'Acres', value: '${acres.toStringAsFixed(4)} ac'),
             ResultMetric(label: 'Hectares', value: '${(areaM2 / 10000).toStringAsFixed(4)} ha'),
@@ -1211,7 +1271,12 @@ class ConstructionCalculators {
             ResultMetric(label: 'Cubic Meters', value: '${volM3.toStringAsFixed(2)} m³'),
             ResultMetric(label: 'Cubic Feet', value: '${ft3.toStringAsFixed(1)} ft³'),
             ResultMetric(label: 'US Gallons', value: '${UnitHelper.formatNumber(gallons, decimals: 0)} gal'),
-            ResultMetric(label: 'Water Weight', value: '${(liters / 1000).toStringAsFixed(2)} tons'),
+            ResultMetric(
+              label: 'Water Weight',
+              value: system == UnitSystem.metric
+                  ? '${(liters / 1000).toStringAsFixed(2)} t'
+                  : UnitHelper.formatWeight(liters, system),
+            ),
           ],
         );
       },
@@ -1278,16 +1343,19 @@ class ConstructionCalculators {
       ],
       calculate: (inputs, system) {
         final p = math.max(0.0, _num(inputs, 'principal', 0));
-        final annualRate = math.max(0.0, _num(inputs, 'rate', 0));
-        final months = math.max(1, (_num(inputs, 'years', 1) * 12).round());
+        final annualRate = _num(inputs, 'rate', 0).clamp(0.0, 100.0);
+        final years = _num(inputs, 'years', 1).clamp(1.0, 100.0);
+        final months = math.max(1, (years * 12).round());
         final r = annualRate / 12.0 / 100.0;
 
         double emi;
-        if (r == 0) {
+        if (p <= 0) {
+          emi = 0.0;
+        } else if (r == 0) {
           emi = p / months;
         } else {
           final pow = math.pow(1 + r, months);
-          emi = p * r * pow / (pow - 1);
+          emi = pow.isFinite ? (p * r * pow / (pow - 1)) : (p * r);
         }
 
         final totalPay = emi * months;

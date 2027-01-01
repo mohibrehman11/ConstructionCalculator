@@ -38,6 +38,7 @@ class CalculatorDetailScreen extends StatefulWidget {
 class _CalculatorDetailScreenState extends State<CalculatorDetailScreen> {
   late UnitSystem _unitSystem;
   late bool _isFavorite;
+  int _resetCounter = 0;
   final Map<String, TextEditingController> _controllers = {};
   final Map<String, dynamic> _inputs = {};
   late CalculationOutput _output;
@@ -243,7 +244,19 @@ class _CalculatorDetailScreenState extends State<CalculatorDetailScreen> {
   }
 
   bool get _hasZeroDimension {
-    const primaryKeys = {'length', 'width', 'span', 'totalRise', 'area', 'principal', 'a', 'dia', 'dim1'};
+    const primaryKeys = {
+      'length',
+      'width',
+      'height',
+      'span',
+      'totalRise',
+      'area',
+      'principal',
+      'a',
+      'dia',
+      'dim1',
+      'depth',
+    };
     for (final f in widget.spec.fields.where((f) => !f.isDropdown && f.isVisible(_inputs))) {
       if (primaryKeys.contains(f.key)) {
         final v = (_inputs[f.key] as num?)?.toDouble() ?? 0.0;
@@ -300,6 +313,7 @@ class _CalculatorDetailScreenState extends State<CalculatorDetailScreen> {
             tooltip: 'Reset Inputs',
             icon: const Icon(Icons.refresh_rounded),
             onPressed: () => setState(() {
+              _resetCounter++;
               _initDefaults();
               _recalculate();
             }),
@@ -706,6 +720,7 @@ class _CalculatorDetailScreenState extends State<CalculatorDetailScreen> {
   Widget _buildSingleField(CalculatorField field, {bool isLast = false}) {
     if (field.isDropdown) {
       return DropdownButtonFormField<String>(
+        key: ValueKey('${field.key}_${_resetCounter}_${_inputs[field.key]}'),
         initialValue: _inputs[field.key]?.toString(),
         isExpanded: true,
         decoration: InputDecoration(labelText: field.labelFor(_inputs)),

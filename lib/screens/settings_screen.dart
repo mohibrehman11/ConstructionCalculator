@@ -15,8 +15,8 @@ class SettingsScreen extends StatefulWidget {
     required this.currency,
     required this.onCurrencyChanged,
     required this.onResetCurrencyToDevice,
-    required this.pinnedCount,
-    required this.savedCount,
+    required this.getPinnedCount,
+    required this.getSavedCount,
     required this.onOpenSaved,
     required this.onClearHistory,
   });
@@ -28,9 +28,9 @@ class SettingsScreen extends StatefulWidget {
   final CurrencyInfo currency;
   final ValueChanged<CurrencyInfo> onCurrencyChanged;
   final Future<CurrencyInfo> Function() onResetCurrencyToDevice;
-  final int pinnedCount;
-  final int savedCount;
-  final VoidCallback onOpenSaved;
+  final int Function() getPinnedCount;
+  final int Function() getSavedCount;
+  final Future<void> Function() onOpenSaved;
   final VoidCallback onClearHistory;
 
   @override
@@ -41,7 +41,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late UnitSystem _unitSystem;
   late bool _isDarkMode;
   late CurrencyInfo _currency;
-  late int _savedCount;
+
+  int get _pinnedCount => widget.getPinnedCount();
+  int get _savedCount => widget.getSavedCount();
 
   @override
   void initState() {
@@ -49,7 +51,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _unitSystem = widget.unitSystem;
     _isDarkMode = widget.isDarkMode;
     _currency = widget.currency;
-    _savedCount = widget.savedCount;
   }
 
   void _showCurrencyPickerSheet() {
@@ -452,7 +453,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           },
         );
       },
-    );
+    ).whenComplete(msgController.dispose);
   }
 
   void _showPrivacyPolicySheet() {
@@ -480,9 +481,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const SizedBox(height: 10),
                 Text(
                   'PrimeBuild operates 100% offline on your device.\n\n'
-                  '• Data Collection: We do not collect, store, transmit, or share any personal information, location data, or calculation inputs.\n'
-                  '• Permissions: The app requests no sensitive device permissions.\n'
-                  '• External Actions: Tapping "Rate Us", "Share App", or "Send Feedback" simply hands off to your device\'s Google Play, Share, or Email app at your request.',
+                  '• Data Collection: We do not collect, store, transmit, or share any personal information, location data, or calculation inputs. All saved estimates and settings stay strictly on your device.\n'
+                  '• Advertising: Certain versions may display third-party ads (such as Google AdMob), which may use the Android Advertising ID under their own privacy policies. You can reset or limit Advertising ID anytime in Android Settings.\n'
+                  '• External Actions: Tapping "Rate Us", "Share App", "More Apps", or "Send Feedback" simply hands off to your device\'s Google Play, Share, or Email app at your request.',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: cs.onSurfaceVariant,
                     height: 1.45,
@@ -509,7 +510,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Clear Saved Estimates?'),
-        content: const Text('This removes all saved calculation history from the current session.'),
+        content: const Text('This permanently removes all saved calculation history from your device.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
@@ -519,7 +520,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onPressed: () {
               Navigator.of(ctx).pop();
               widget.onClearHistory();
-              setState(() => _savedCount = 0);
+              setState(() {});
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
                   content: Text('Saved estimates cleared'),
@@ -584,7 +585,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              'Construction Calculator • v1.1.0',
+                              'Construction Calculator • v${AppActionsService.appVersion}',
                               style: TextStyle(
                                 color: Colors.white.withValues(alpha: 0.78),
                                 fontSize: 12.5,
@@ -704,9 +705,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     leading: const Icon(Icons.folder_special_rounded, color: Color(0xFF2B5B84)),
                     title: const Text('Saved & Pinned Tools',
                         style: TextStyle(fontWeight: FontWeight.w600)),
-                    subtitle: Text('${widget.pinnedCount} pinned • $_savedCount saved'),
+                    subtitle: Text('$_pinnedCount pinned • $_savedCount saved'),
                     trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: widget.onOpenSaved,
+                    onTap: () async {
+                      await widget.onOpenSaved();
+                      if (mounted) setState(() {});
+                    },
                   ),
                   const Divider(height: 1),
                   ListTile(

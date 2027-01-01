@@ -1,5 +1,5 @@
 name: construction_calculator
-description: "A new Flutter project."
+description: "PrimeBuild: Offline construction & civil engineering calculator with 23 tools and unit converter."
 
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 
@@ -27,4 +27,4 @@ flutter:
   uses-material-design: true
 
   assets:
-    - assets/icon/app_icon_1024.png
+    - assets/icon/splash_icon_384.png

@@ -17,8 +17,8 @@ class HistoryScreen extends StatefulWidget {
 
   final Set<String> favorites;
   final List<HistoryEntry> history;
-  final ValueChanged<CalculatorSpec> onOpenCalculator;
-  final ValueChanged<HistoryEntry> onOpenHistoryEntry;
+  final Future<void> Function(CalculatorSpec) onOpenCalculator;
+  final Future<void> Function(HistoryEntry) onOpenHistoryEntry;
   final ValueChanged<String> onRemoveFavorite;
   final ValueChanged<int> onRemoveHistoryAt;
   final VoidCallback onClearHistory;
@@ -28,12 +28,31 @@ class HistoryScreen extends StatefulWidget {
 }
 
 class _HistoryScreenState extends State<HistoryScreen> {
+  static const _months = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  ];
+
+  String _formatTimestamp(DateTime dt) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final day = DateTime(dt.year, dt.month, dt.day);
+    final hh = dt.hour.toString().padLeft(2, '0');
+    final mm = dt.minute.toString().padLeft(2, '0');
+    final diffDays = today.difference(day).inDays;
+
+    if (diffDays == 0) return 'Today, $hh:$mm';
+    if (diffDays == 1) return 'Yesterday, $hh:$mm';
+    if (dt.year == now.year) return '${_months[dt.month - 1]} ${dt.day}, $hh:$mm';
+    return '${_months[dt.month - 1]} ${dt.day}, ${dt.year}';
+  }
+
   void _confirmClear() {
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Clear Saved Estimates?'),
-        content: const Text('This removes all saved calculation entries from your current session.'),
+        content: const Text('This permanently removes all saved calculation entries from your device.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
@@ -162,7 +181,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
                               setState(() {});
                             },
                           ),
-                          onTap: () => widget.onOpenCalculator(spec),
+                          onTap: () async {
+                            await widget.onOpenCalculator(spec);
+                            if (mounted) setState(() {});
+                          },
                         ),
                       ],
                     );
@@ -216,8 +238,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     final entry = widget.history[index];
                     final spec = ConstructionCalculators.byId(entry.calculatorId);
                     final accent = spec?.category.accentColor ?? cs.primary;
-                    final hh = entry.timestamp.hour.toString().padLeft(2, '0');
-                    final mm = entry.timestamp.minute.toString().padLeft(2, '0');
+                    final timeText = _formatTimestamp(entry.timestamp);
 
                     return Column(
                       children: [
@@ -255,8 +276,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
                             ),
                             subtitle: Text(
                               entry.label != null && entry.label!.isNotEmpty
-                                  ? '${entry.calculatorTitle} • ${entry.unitSystem.label} • $hh:$mm'
-                                  : '${entry.primaryTitle} • ${entry.unitSystem.label} • $hh:$mm',
+                                  ? '${entry.calculatorTitle} • ${entry.unitSystem.label} • $timeText'
+                                  : '${entry.primaryTitle} • ${entry.unitSystem.label} • $timeText',
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -300,7 +321,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
                             ),
                             onTap: spec == null
                                 ? null
-                                : () => widget.onOpenHistoryEntry(entry),
+                                : () async {
+                                    await widget.onOpenHistoryEntry(entry);
+                                    if (mounted) setState(() {});
+                                  },
                           ),
                         ),
                       ],

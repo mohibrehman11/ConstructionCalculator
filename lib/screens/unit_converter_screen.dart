@@ -105,10 +105,14 @@ class _UnitConverterScreenState extends State<UnitConverterScreen> {
           ),
         ],
       ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
-          children: [
+      body: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onTap: () => FocusScope.of(context).unfocus(),
+        child: SafeArea(
+          child: ListView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+            children: [
         // Category pills
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -232,6 +236,10 @@ class _UnitConverterScreenState extends State<UnitConverterScreen> {
                 TextField(
                   controller: _inputController,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+                  textInputAction: TextInputAction.done,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'^-?\d*\.?\d*')),
+                  ],
                   style: theme.textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.w700,
                     fontFeatures: const [FontFeature.tabularFigures()],
@@ -258,6 +266,7 @@ class _UnitConverterScreenState extends State<UnitConverterScreen> {
                 LayoutBuilder(
                   builder: (context, constraints) {
                     final fromDropdown = DropdownButtonFormField<UnitDefinition>(
+                      key: ValueKey('from_${_category.name}_${_fromUnit.symbol}'),
                       initialValue: _fromUnit,
                       isExpanded: true,
                       decoration: const InputDecoration(labelText: 'From'),
@@ -279,6 +288,7 @@ class _UnitConverterScreenState extends State<UnitConverterScreen> {
                     );
 
                     final toDropdown = DropdownButtonFormField<UnitDefinition>(
+                      key: ValueKey('to_${_category.name}_${_toUnit.symbol}'),
                       initialValue: _toUnit,
                       isExpanded: true,
                       decoration: const InputDecoration(labelText: 'To'),
@@ -415,6 +425,7 @@ class _UnitConverterScreenState extends State<UnitConverterScreen> {
         ),
       ],
     ),
+      ),
       ),
     );
   }
