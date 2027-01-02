@@ -5,7 +5,7 @@ class AppActionsService {
     'com.primebuild.constructioncalculator/actions',
   );
 
-  static const String appVersion = '1.1.3';
+  static const String appVersion = '1.1.4';
   static const String packageId = 'com.primebuild.constructioncalculator';
   static const String playStoreUrl =
       'https://play.google.com/store/apps/details?id=$packageId';
