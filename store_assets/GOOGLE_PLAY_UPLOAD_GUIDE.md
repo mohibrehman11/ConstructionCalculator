@@ -76,6 +76,7 @@ Upload refreshed v1.1.2 graphics from `store_assets/`:
 - **10-inch tablet screenshots (8/8 — 4 portrait + 4 landscape in one folder):** `store_assets/tablet_10inch/tablet_10inch_01_portrait_home.png` … `tablet_10inch_08_landscape_currencies.png`
 - **Chromebook screenshots (8/8, `1920×1080`, 16:9):** `store_assets/chromebook/chromebook_01_home.png` … `chromebook_08_currencies.png`
 - **Desktop screenshots (8/8, `2560×1440`, 16:9):** `store_assets/desktop/desktop_01_home.png` … `desktop_08_currencies.png`
+- **Android XR screenshots (8/8, `2560×1440`, 16:9):** `store_assets/android_xr/android_xr_01_home.png` … `android_xr_08_currencies.png`
 
 ### C. Localized Listings (Zero-Code ASO Growth Multiplier)
 Click **Manage translations → Manage your own translations** and add the 6 ready-to-paste languages from `store_assets/LOCALIZED_STORE_LISTINGS.md`:
