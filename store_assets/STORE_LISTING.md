@@ -134,12 +134,12 @@ Upload `store_assets/video/promo_video_1080p.mp4` (1920×1080, 30fps, 18.4s) to 
 | Signed Release AAB | `.aab` (R8-shrunk, signed `wishpool`, v1.1.2+4) | `../build/app/outputs/bundle/release/app-release.aab` |
 | App Icon | `512 × 512` PNG | `store_assets/icon_512x512.png` |
 | Feature Graphic | `1024 × 500` PNG | `store_assets/feature_graphic_1024x500.png` |
-| Phone Screenshots (×8) | `1080 × 1920` PNG (9:16) | `store_assets/phone/01_home_dashboard.png` … `08_currencies_settings.png` |
-| Foldable Screenshots (×4) | `1812 × 2176` PNG | `store_assets/foldable/01_foldable_home.png` … `04_foldable_converter.png` |
-| 7-inch Tablet (×4) | `1200 × 1920` PNG | `store_assets/tablet_7inch/01_home.png` … `04_converter.png` |
-| 10-inch Tablet Portrait (×4) | `1600 × 2560` PNG | `store_assets/tablet_10inch/01_home.png` … `04_converter.png` |
-| 10-inch Tablet Landscape (×4) | `2560 × 1600` PNG (16:10) | `store_assets/tablet_10inch_landscape/01_home.png` … `04_converter.png` |
-| Chromebook Landscape (×4) | `1920 × 1080` PNG (16:9) | `store_assets/chromebook/01_home.png` … `04_converter.png` |
+| Phone Screenshots (×8) | `1080 × 1920` PNG (9:16) | `store_assets/phone/phone_01_home_dashboard.png` … `phone_08_currencies_settings.png` |
+| Foldable Screenshots (×4) | `1812 × 2176` PNG | `store_assets/foldable/foldable_01_home.png` … `foldable_04_converter.png` |
+| 7-inch Tablet (×4) | `1200 × 1920` PNG | `store_assets/tablet_7inch/tablet_7inch_01_home.png` … `tablet_7inch_04_converter.png` |
+| 10-inch Tablet Portrait (×4) | `1600 × 2560` PNG | `store_assets/tablet_10inch/tablet_10inch_portrait_01_home.png` … `tablet_10inch_portrait_04_converter.png` |
+| 10-inch Tablet Landscape (×4) | `2560 × 1600` PNG (16:10) | `store_assets/tablet_10inch_landscape/tablet_10inch_landscape_05_home.png` … `tablet_10inch_landscape_08_workspace.png` |
+| Chromebook Landscape (×4) | `1920 × 1080` PNG (16:9) | `store_assets/chromebook/chromebook_01_home.png` … `chromebook_04_workspace.png` |
 | Promo Video | `1920 × 1080` MP4 (18.4s) | `store_assets/video/promo_video_1080p.mp4` |
 | Localized ASO Listings (6 langs) | Markdown | `store_assets/LOCALIZED_STORE_LISTINGS.md` |
 | Privacy Policy | HTML | `store_assets/privacy_policy.html` |

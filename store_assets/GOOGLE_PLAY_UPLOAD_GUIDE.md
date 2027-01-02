@@ -70,11 +70,11 @@ Upload refreshed v1.1.2 graphics from `store_assets/`:
 - **App icon (`512×512`):** `store_assets/icon_512x512.png`
 - **Feature graphic (`1024×500`):** `store_assets/feature_graphic_1024x500.png`
 - **Video:** YouTube URL from Step 2
-- **Phone screenshots (8/8):** All 8 files in `store_assets/phone/` (`01_home_dashboard.png` … `08_currencies_settings.png`)
-- **Foldable screenshots (4/4):** All 4 files in `store_assets/foldable/`
-- **7-inch tablet screenshots (4/4):** All 4 files in `store_assets/tablet_7inch/`
-- **10-inch tablet screenshots (8/8):** Upload the 4 portrait files in `store_assets/tablet_10inch/` **AND** the 4 landscape files in `store_assets/tablet_10inch_landscape/` *(boosts Play Store Large Screen / Tablet ranking!)*
-- **Chromebook screenshots (4/4):** Upload the 4 landscape files in `store_assets/chromebook/`
+- **Phone screenshots (8/8):** `store_assets/phone/phone_01_home_dashboard.png` … `phone_08_currencies_settings.png`
+- **Foldable screenshots (4/4):** `store_assets/foldable/foldable_01_home.png` … `foldable_04_converter.png`
+- **7-inch tablet screenshots (4/4):** `store_assets/tablet_7inch/tablet_7inch_01_home.png` … `tablet_7inch_04_converter.png`
+- **10-inch tablet screenshots (8/8):** `store_assets/tablet_10inch/tablet_10inch_portrait_01_home.png` … `04` **AND** `store_assets/tablet_10inch_landscape/tablet_10inch_landscape_05_home.png` … `08` *(boosts Play Store Large Screen / Tablet ranking!)*
+- **Chromebook screenshots (4/4):** `store_assets/chromebook/chromebook_01_home.png` … `chromebook_04_workspace.png`
 
 ### C. Localized Listings (Zero-Code ASO Growth Multiplier)
 Click **Manage translations → Manage your own translations** and add the 6 ready-to-paste languages from `store_assets/LOCALIZED_STORE_LISTINGS.md`:
