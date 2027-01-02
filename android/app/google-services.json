@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "847067373799",
+    "project_id": "primebuild-construction-calc",
+    "storage_bucket": "primebuild-construction-calc.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:847067373799:android:df270743070fbccbea4242",
+        "android_client_info": {
+          "package_name": "com.primebuild.constructioncalculator"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCzn9UnMIsSk606GorZEtdjBZmIniN1uIY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

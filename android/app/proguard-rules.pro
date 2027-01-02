@@ -22,3 +22,8 @@
 -keep class androidx.startup.** { *; }
 -keep class androidx.lifecycle.** { *; }
 -keep class androidx.appcompat.widget.** { *; }
+
+# Firebase Crashlytics readable stack traces with R8
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
+-keep class com.google.firebase.crashlytics.** { *; }

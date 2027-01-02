@@ -1,3 +1,6 @@
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'models/calculator_models.dart';
 import 'models/currency_catalog.dart';
@@ -8,9 +11,33 @@ import 'services/ad_service.dart';
 import 'services/local_storage_service.dart';
 import 'theme/app_theme.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await _initCrashlytics();
   runApp(const PrimeBuildApp());
+}
+
+Future<void> _initCrashlytics() async {
+  if (kIsWeb ||
+      (defaultTargetPlatform != TargetPlatform.android &&
+          defaultTargetPlatform != TargetPlatform.iOS)) {
+    return;
+  }
+  try {
+    await Firebase.initializeApp();
+    final crashlytics = FirebaseCrashlytics.instance;
+    await crashlytics.setCrashlyticsCollectionEnabled(kReleaseMode);
+
+    FlutterError.onError = (errorDetails) {
+      crashlytics.recordFlutterFatalError(errorDetails);
+    };
+    PlatformDispatcher.instance.onError = (error, stack) {
+      crashlytics.recordError(error, stack, fatal: true);
+      return true;
+    };
+  } catch (_) {
+    // Keep app fully usable if Firebase config is unavailable on non-Android targets.
+  }
 }
 
 class PrimeBuildApp extends StatefulWidget {
