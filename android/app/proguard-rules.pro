@@ -10,7 +10,15 @@
 # PrimeBuild native MethodChannel activity
 -keep class com.primebuild.constructioncalculator.MainActivity { *; }
 
-# Google Mobile Ads / AdMob safety rules
+# Google Mobile Ads / AdMob & Native Templates
 -keep class com.google.android.gms.ads.** { *; }
 -keep class com.google.android.ump.** { *; }
+-keep class com.google.android.ads.nativetemplates.** { *; }
 -dontwarn com.google.android.gms.ads.**
+
+# AndroidX Room, WorkManager & Startup (transitive deps of Google Mobile Ads SDK)
+-keep class * extends androidx.room.RoomDatabase { *; }
+-keep class androidx.work.** { *; }
+-keep class androidx.startup.** { *; }
+-keep class androidx.lifecycle.** { *; }
+-keep class androidx.appcompat.widget.** { *; }
