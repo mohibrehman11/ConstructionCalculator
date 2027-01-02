@@ -135,7 +135,7 @@ Upload `store_assets/video/promo_video_1080p.mp4` (1920×1080, 30fps, 18.4s) to 
 | App Icon | `512 × 512` PNG | `store_assets/icon_512x512.png` |
 | Feature Graphic | `1024 × 500` PNG | `store_assets/feature_graphic_1024x500.png` |
 | Phone Screenshots (8/8) | `1080 × 1920` PNG (9:16) | `store_assets/phone/phone_01_home_dashboard.png` … `phone_08_currencies_settings.png` |
-| Foldable Screenshots (8/8) | `1812 × 2176` PNG | `store_assets/foldable/foldable_01_home.png` … `foldable_08_currencies.png` |
+| Foldable Screenshots (8/8: `1:1`, `4:3`, `10:16` Play-compliant) | `2048×2048` (`1:1`), `2400×1800` (`4:3`), `1200×1920` (`10:16`) PNG | `store_assets/foldable/foldable_01_unfolded_1x1_home.png` … `foldable_08_folded_10x16_currencies.png` |
 | 7-inch Tablet (8/8) | `1200 × 1920` PNG | `store_assets/tablet_7inch/tablet_7inch_01_home.png` … `tablet_7inch_08_currencies.png` |
 | 10-inch Tablet (8/8: 4 Portrait + 4 Landscape) | `1600 × 2560` & `2560 × 1600` PNG | `store_assets/tablet_10inch/tablet_10inch_01_portrait_home.png` … `tablet_10inch_08_landscape_currencies.png` |
 | Chromebook / Desktop (8/8) | `1920 × 1080` PNG (16:9) | `store_assets/chromebook/chromebook_01_home.png` … `chromebook_08_currencies.png` |
