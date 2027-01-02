@@ -138,7 +138,8 @@ Upload `store_assets/video/promo_video_1080p.mp4` (1920×1080, 30fps, 18.4s) to 
 | Foldable Screenshots (8/8: `1:1`, `4:3`, `10:16` Play-compliant) | `2048×2048` (`1:1`), `2400×1800` (`4:3`), `1200×1920` (`10:16`) PNG | `store_assets/foldable/foldable_01_unfolded_1x1_home.png` … `foldable_08_folded_10x16_currencies.png` |
 | 7-inch Tablet (8/8) | `1200 × 1920` PNG | `store_assets/tablet_7inch/tablet_7inch_01_home.png` … `tablet_7inch_08_currencies.png` |
 | 10-inch Tablet (8/8: 4 Portrait + 4 Landscape) | `1600 × 2560` & `2560 × 1600` PNG | `store_assets/tablet_10inch/tablet_10inch_01_portrait_home.png` … `tablet_10inch_08_landscape_currencies.png` |
-| Chromebook / Desktop (8/8) | `1920 × 1080` PNG (16:9) | `store_assets/chromebook/chromebook_01_home.png` … `chromebook_08_currencies.png` |
+| Chromebook (8/8) | `1920 × 1080` PNG (16:9) | `store_assets/chromebook/chromebook_01_home.png` … `chromebook_08_currencies.png` |
+| Desktop Assets (8/8) | `2560 × 1440` PNG (16:9) | `store_assets/desktop/desktop_01_home.png` … `desktop_08_currencies.png` |
 | Promo Video | `1920 × 1080` MP4 (18.4s) | `store_assets/video/promo_video_1080p.mp4` |
 | Localized ASO Listings (6 langs) | Markdown | `store_assets/LOCALIZED_STORE_LISTINGS.md` |
 | Privacy Policy | HTML | `store_assets/privacy_policy.html` |
